@@ -12,6 +12,7 @@
         <div class="brand-block">
           <p class="eyebrow">3D 资产语义编译器</p>
           <h1>TAG 转提示词 · 设置</h1>
+          <button id="openHistoryButton" class="ghost-button slim-button top-action" type="button">历史记录</button>
         </div>
 
         <form id="setupForm" class="setup-form">
@@ -109,6 +110,7 @@
             <p id="selectedImageModelText" class="section-subtitle">生图测试模型：-</p>
           </div>
           <div class="button-row">
+            <button id="resultHistoryButton" class="ghost-button" type="button">历史记录</button>
             <button id="copyAllButton" class="ghost-button" type="button">复制全部</button>
             <button id="exportImagesButton" class="ghost-button" type="button">导出图片</button>
             <button id="batchTestButton" class="compile-button" type="button">批量测试</button>
@@ -156,6 +158,35 @@
             </div>
           </div>
           <div id="validationLog" class="log-list empty-state">暂无问题。</div>
+        </section>
+      </section>
+
+      <section id="historyPage" class="history-page is-hidden">
+        <header class="result-header">
+          <div>
+            <button id="historyBackButton" class="ghost-button slim-button" type="button">返回</button>
+            <p class="eyebrow">自动归档</p>
+            <h1>历史记录</h1>
+            <p id="historyStatus" class="section-subtitle">每次生成都会自动保存到本地服务端。</p>
+          </div>
+          <div class="button-row">
+            <button id="refreshHistoryButton" class="ghost-button" type="button">刷新</button>
+          </div>
+        </header>
+
+        <section class="history-layout">
+          <div class="history-list-panel">
+            <div class="section-head">
+              <div>
+                <h2>档案列表</h2>
+                <p class="section-subtitle">按最近更新时间排序。</p>
+              </div>
+            </div>
+            <div id="historyList" class="history-list empty-state">暂无历史记录。</div>
+          </div>
+          <div class="history-detail-panel">
+            <div id="historyDetail" class="history-detail empty-state">选择一条档案查看提示词和已保存图片。</div>
+          </div>
         </section>
       </section>
     </main>

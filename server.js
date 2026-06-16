@@ -4,6 +4,7 @@ const path = require("node:path");
 
 const root = __dirname;
 loadDotEnv(path.join(root, ".env.local"));
+const archiveRoot = path.join(root, ".prompt-history");
 
 const host = process.env.HOST || "127.0.0.1";
 const port = Number(process.env.PORT || 4174);
@@ -80,6 +81,26 @@ function createServer() {
 
       if (req.method === "POST" && url.pathname === "/api/deer/generate") {
         return handleImageGeneration(req, res);
+      }
+
+      if (req.method === "POST" && url.pathname === "/api/archive/save") {
+        return handleArchiveSave(req, res);
+      }
+
+      if (req.method === "POST" && url.pathname === "/api/archive/image") {
+        return handleArchiveImage(req, res);
+      }
+
+      if (req.method === "GET" && url.pathname === "/api/archive/list") {
+        return handleArchiveList(res);
+      }
+
+      if (req.method === "GET" && url.pathname.startsWith("/api/archive/item/")) {
+        return handleArchiveItem(url.pathname, res);
+      }
+
+      if (req.method === "GET" && url.pathname.startsWith("/api/archive/asset/")) {
+        return handleArchiveAsset(url.pathname, res);
       }
 
       if (req.method !== "GET") {
@@ -407,7 +428,7 @@ async function handleLumaModels(res) {
     if (!response.ok) {
       return sendJson(res, 200, {
         configured: true,
-        models: [localModel],
+        models: [localModel, ...configuredPromptModels],
         note: extractErrorMessage(payload) || "无法获取 Lumina 模型列表，本地编译器已启用。",
       });
     }
@@ -431,7 +452,7 @@ async function handleLumaModels(res) {
   } catch (error) {
     return sendJson(res, 200, {
       configured: true,
-      models: [localModel],
+      models: [localModel, ...configuredPromptModels],
       note: `无法连接 Lumina 模型列表：${formatNetworkError(error)}。本地编译器已启用。`,
     });
   }
@@ -569,6 +590,124 @@ async function handleLumaGenerate(req, res) {
   }
 }
 
+async function handleArchiveSave(req, res) {
+  const body = await readJson(req, 10 * 1024 * 1024);
+  const incoming = body.record && typeof body.record === "object" ? body.record : body;
+  if (!incoming || typeof incoming !== "object") {
+    return sendJson(res, 400, { ok: false, error: "Missing archive record." });
+  }
+
+  ensureArchiveRoot();
+  const now = new Date().toISOString();
+  const id = safeArchiveId(incoming.archive_id || incoming.id) || createArchiveId(incoming.raw_tag || incoming.route_tag);
+  const existing = readArchiveRecord(id);
+  const record = {
+    ...incoming,
+    id,
+    archive_id: id,
+    created_at: existing?.created_at || incoming.created_at || now,
+    updated_at: now,
+  };
+
+  record.prompts = mergePromptImages(
+    Array.isArray(record.prompts) ? record.prompts : [],
+    Array.isArray(existing?.prompts) ? existing.prompts : [],
+  );
+
+  writeArchiveRecord(record);
+  return sendJson(res, 200, { ok: true, id, item: summarizeArchive(record) });
+}
+
+async function handleArchiveImage(req, res) {
+  const body = await readJson(req, 40 * 1024 * 1024);
+  const id = safeArchiveId(body.archive_id || body.id);
+  const promptIndex = Number(body.prompt_index);
+  const imageUrl = String(body.imageUrl || body.image_url || "").trim();
+
+  if (!id) return sendJson(res, 400, { ok: false, error: "Missing archive_id." });
+  if (!Number.isInteger(promptIndex) || promptIndex < 0) {
+    return sendJson(res, 400, { ok: false, error: "Invalid prompt_index." });
+  }
+  if (!imageUrl) return sendJson(res, 400, { ok: false, error: "Missing imageUrl." });
+
+  const record = readArchiveRecord(id);
+  if (!record) return sendJson(res, 404, { ok: false, error: "Archive record not found." });
+
+  const imageData = await loadArchiveImageData(imageUrl);
+  const imagesDir = path.join(archiveDir(id), "images");
+  fs.mkdirSync(imagesDir, { recursive: true });
+
+  const ext = imageData.ext || "png";
+  const file = `prompt-${promptIndex + 1}-${Date.now()}.${ext}`;
+  const filePath = path.join(imagesDir, file);
+  fs.writeFileSync(filePath, imageData.buffer);
+
+  const image = {
+    file: `images/${file}`,
+    url: `/api/archive/asset/${encodeURIComponent(id)}/images/${encodeURIComponent(file)}`,
+    source: String(body.source || "deerapi"),
+    model: String(body.model || ""),
+    prompt_index: promptIndex,
+    mime_type: imageData.mimeType,
+    saved_at: new Date().toISOString(),
+  };
+
+  if (!Array.isArray(record.prompts)) record.prompts = [];
+  while (record.prompts.length <= promptIndex) {
+    record.prompts.push({ prompt: "", variation_axes: [], validation: { status: "PASS", issues: [] } });
+  }
+  if (!Array.isArray(record.prompts[promptIndex].images)) record.prompts[promptIndex].images = [];
+  record.prompts[promptIndex].images.push(image);
+  record.updated_at = image.saved_at;
+  writeArchiveRecord(record);
+
+  return sendJson(res, 200, { ok: true, id, image });
+}
+
+function handleArchiveList(res) {
+  ensureArchiveRoot();
+  const items = fs
+    .readdirSync(archiveRoot, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => readArchiveRecord(entry.name))
+    .filter(Boolean)
+    .map(summarizeArchive)
+    .sort((a, b) => String(b.updated_at || b.created_at).localeCompare(String(a.updated_at || a.created_at)));
+
+  return sendJson(res, 200, { ok: true, items });
+}
+
+function handleArchiveItem(pathname, res) {
+  const id = safeArchiveId(decodeURIComponent(pathname.slice("/api/archive/item/".length)));
+  const record = id ? readArchiveRecord(id) : null;
+  if (!record) return sendJson(res, 404, { ok: false, error: "Archive record not found." });
+  return sendJson(res, 200, { ok: true, item: record });
+}
+
+function handleArchiveAsset(pathname, res) {
+  ensureArchiveRoot();
+  const relativeUrl = decodeURIComponent(pathname.slice("/api/archive/asset/".length));
+  const parts = relativeUrl.split("/").filter(Boolean);
+  const id = safeArchiveId(parts.shift());
+  if (!id || !parts.length) return sendText(res, 404, "Not found");
+
+  const filePath = path.resolve(archiveDir(id), ...parts);
+  const rootPath = path.resolve(archiveRoot);
+  const relative = path.relative(rootPath, filePath);
+  if (relative.startsWith("..") || path.isAbsolute(relative)) {
+    return sendText(res, 403, "Forbidden");
+  }
+
+  fs.readFile(filePath, (error, data) => {
+    if (error) return sendText(res, 404, "Not found");
+    res.writeHead(200, {
+      "Content-Type": `${contentTypeFor(filePath)}; charset=binary`,
+      "Cache-Control": "no-store",
+    });
+    res.end(data);
+  });
+}
+
 async function probeLumaKey(apiKey) {
   const candidates = [
     `${lumaApiBaseUrl}/dream-machine/v1/generations`,
@@ -670,18 +809,24 @@ function extractTextResponse(payload) {
   return parts.map((part) => part.text).filter(Boolean).join(" ").trim();
 }
 
-function readJson(req) {
+function readJson(req, maxBytes = 1024 * 1024) {
   return new Promise((resolve, reject) => {
     let body = "";
+    let rejected = false;
     req.on("data", (chunk) => {
       body += chunk;
-      if (body.length > 1024 * 1024) {
+      if (body.length > maxBytes) {
+        rejected = true;
         req.destroy();
         reject(new Error("Request body too large."));
       }
     });
-    req.on("end", () => resolve(safeJsonParse(body || "{}")));
-    req.on("error", reject);
+    req.on("end", () => {
+      if (!rejected) resolve(safeJsonParse(body || "{}"));
+    });
+    req.on("error", (error) => {
+      if (!rejected) reject(error);
+    });
   });
 }
 
@@ -740,6 +885,131 @@ function normalizeModelPayload(payload) {
       };
     })
     .filter(Boolean);
+}
+
+function ensureArchiveRoot() {
+  fs.mkdirSync(archiveRoot, { recursive: true });
+}
+
+function safeArchiveId(value) {
+  return String(value || "")
+    .replace(/[^a-zA-Z0-9._-]/g, "")
+    .slice(0, 140);
+}
+
+function archiveDir(id) {
+  return path.join(archiveRoot, safeArchiveId(id));
+}
+
+function archiveRecordPath(id) {
+  return path.join(archiveDir(id), "record.json");
+}
+
+function createArchiveId(tag) {
+  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
+  const slug = slugifyForArchive(tag || "tag");
+  const suffix = Math.random().toString(36).slice(2, 8);
+  return `${stamp}-${slug}-${suffix}`;
+}
+
+function slugifyForArchive(value) {
+  return String(value || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9\u4e00-\u9fa5]+/gi, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 48) || "tag";
+}
+
+function readArchiveRecord(id) {
+  const cleanId = safeArchiveId(id);
+  if (!cleanId) return null;
+  const file = archiveRecordPath(cleanId);
+  if (!fs.existsSync(file)) return null;
+  return safeJsonParse(fs.readFileSync(file, "utf8"));
+}
+
+function writeArchiveRecord(record) {
+  const id = safeArchiveId(record.id || record.archive_id);
+  if (!id) throw new Error("Archive id is empty.");
+  const dir = archiveDir(id);
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(archiveRecordPath(id), `${JSON.stringify(record, null, 2)}\n`, "utf8");
+}
+
+function mergePromptImages(prompts, existingPrompts) {
+  return prompts.map((prompt, index) => {
+    const images = Array.isArray(prompt.images)
+      ? prompt.images
+      : Array.isArray(existingPrompts[index]?.images)
+        ? existingPrompts[index].images
+        : [];
+    return { ...prompt, images };
+  });
+}
+
+function summarizeArchive(record) {
+  const prompts = Array.isArray(record.prompts) ? record.prompts : [];
+  const images = prompts.flatMap((prompt) => (Array.isArray(prompt.images) ? prompt.images : []));
+  return {
+    id: record.id || record.archive_id,
+    created_at: record.created_at,
+    updated_at: record.updated_at,
+    raw_tag: record.raw_tag || record.route_tag || "",
+    route_tag: record.route_tag || "",
+    locked_identity: record.locked_identity?.locked_identity || record.locked_identity || "",
+    asset_form_mode: record.asset_form_mode || "",
+    prompt_model: record.prompt_model || "",
+    prompt_source: record.prompt_source || "",
+    prompt_count: prompts.length,
+    image_count: images.length,
+    thumbnail_url: images[0]?.url || "",
+  };
+}
+
+async function loadArchiveImageData(imageUrl) {
+  const dataMatch = imageUrl.match(/^data:([^;,]+)?;base64,(.+)$/);
+  if (dataMatch) {
+    const mimeType = dataMatch[1] || "image/png";
+    return {
+      buffer: Buffer.from(dataMatch[2], "base64"),
+      mimeType,
+      ext: extensionForMime(mimeType),
+    };
+  }
+
+  const response = await fetch(imageUrl);
+  if (!response.ok) {
+    throw new Error(`Unable to fetch image for archive (${response.status}).`);
+  }
+  const mimeType = response.headers.get("content-type")?.split(";")[0] || "image/png";
+  return {
+    buffer: Buffer.from(await response.arrayBuffer()),
+    mimeType,
+    ext: extensionForMime(mimeType) || extensionForPath(new URL(imageUrl).pathname) || "png",
+  };
+}
+
+function extensionForMime(mimeType) {
+  const text = String(mimeType || "").toLowerCase();
+  if (text.includes("jpeg") || text.includes("jpg")) return "jpg";
+  if (text.includes("webp")) return "webp";
+  if (text.includes("gif")) return "gif";
+  if (text.includes("png")) return "png";
+  return "";
+}
+
+function extensionForPath(filePath) {
+  return path.extname(filePath || "").replace(".", "").toLowerCase();
+}
+
+function contentTypeFor(filePath) {
+  const ext = path.extname(filePath).toLowerCase();
+  if (ext === ".jpg" || ext === ".jpeg") return "image/jpeg";
+  if (ext === ".webp") return "image/webp";
+  if (ext === ".gif") return "image/gif";
+  if (ext === ".json") return "application/json";
+  return "image/png";
 }
 
 function cleanModelId(value) {

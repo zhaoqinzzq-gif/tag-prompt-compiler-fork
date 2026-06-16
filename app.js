@@ -1,7 +1,15 @@
-const setupPage = document.querySelector("#setupPage");
+﻿const setupPage = document.querySelector("#setupPage");
 const resultPage = document.querySelector("#resultPage");
+const historyPage = document.querySelector("#historyPage");
 const form = document.querySelector("#setupForm");
 const backButton = document.querySelector("#backButton");
+const openHistoryButton = document.querySelector("#openHistoryButton");
+const resultHistoryButton = document.querySelector("#resultHistoryButton");
+const historyBackButton = document.querySelector("#historyBackButton");
+const refreshHistoryButton = document.querySelector("#refreshHistoryButton");
+const historyStatus = document.querySelector("#historyStatus");
+const historyList = document.querySelector("#historyList");
+const historyDetail = document.querySelector("#historyDetail");
 const tagInput = document.querySelector("#tagInput");
 const promptModelGrid = document.querySelector("#promptModelGrid");
 const promptModelStatus = document.querySelector("#promptModelStatus");
@@ -142,7 +150,34 @@ const modeProfiles = [
   {
     mode: "CHARACTER_ENTITY",
     assetFamily: "Character entity",
-    score: ["character", "hero", "villain", "warrior", "mage", "robot", "android", "mascot", "person", "human", "soldier"],
+    score: [
+      "character",
+      "hero",
+      "villain",
+      "warrior",
+      "mage",
+      "wizard",
+      "sorcerer",
+      "druid",
+      "shaman",
+      "priest",
+      "monk",
+      "ranger",
+      "paladin",
+      "necromancer",
+      "assassin",
+      "archer",
+      "knight",
+      "bard",
+      "rogue",
+      "cleric",
+      "robot",
+      "android",
+      "mascot",
+      "person",
+      "human",
+      "soldier",
+    ],
     ontology: ["Entity", "Character"],
   },
   {
@@ -152,6 +187,120 @@ const modeProfiles = [
     ontology: ["Object", "Standalone Asset"],
   },
 ];
+
+const semanticModePriority = {
+  THEMATIC_ASSET_SET: 90,
+  ANATOMICAL_COMPONENT: 80,
+  SURFACE_OR_FIBER_MODULE: 76,
+  MECHANICAL_COMPONENT: 72,
+  APPAREL_OR_ACCESSORY: 68,
+  WEAPON_OR_TOOL: 66,
+  ARCHITECTURAL_ELEMENT: 64,
+  DECORATIVE_OBJECT: 58,
+  MATERIAL_SAMPLE: 52,
+  WHOLE_CREATURE: 48,
+  CHARACTER_ENTITY: 46,
+  WHOLE_OBJECT: 10,
+};
+
+const SEMANTIC_PROMPT_ROUTES = {
+  SINGLE_ASSET: "SINGLE_ASSET",
+  COMPARISON_REFERENCE: "COMPARISON_REFERENCE",
+};
+
+const comparisonRouteHints = [
+  "height comparison",
+  "size comparison",
+  "scale comparison",
+  "height chart",
+  "size chart",
+  "scale chart",
+  "comparison chart",
+  "comparison reference",
+  "lineup reference",
+  "height lineup",
+  "scale lineup",
+  "size lineup",
+];
+
+const chineseTagAliases = [
+  ["榫欒", "dragon horn"],
+  ["鐪肩潧", "eye"],
+  ["鐪肩悆", "eye"],
+  ["澶村彂", "hair"],
+  ["姣涘彂", "fur"],
+  ["缇芥瘺", "feather"],
+  ["槌炵墖", "scale"],
+  ["鐩旂敳", "armor"],
+  ["澶寸洈", "helmet"],
+  ["闈㈠叿", "mask"],
+  ["榻胯疆", "gear"],
+  ["闃€闂?", "valve"],
+  ["杩炴帴鍣?", "connector"],
+  ["铻轰笣", "screw"],
+  ["铻烘爴", "bolt"],
+  ["绐楁埛", "window"],
+  ["闂?", "door"],
+  ["鏌卞瓙", "column"],
+  ["鐭冲ご", "stone"],
+  ["姘存櫠", "crystal"],
+  ["鏈ㄥご", "wood"],
+  ["鐜荤拑", "glass"],
+  ["榫?", "dragon"],
+  ["鐙?", "wolf"],
+  ["鐚?", "cat"],
+  ["瑙掕壊", "character"],
+  ["鎴樺＋", "warrior"],
+  ["鏈哄櫒浜?", "robot"],
+  ["闆曞儚", "statue"],
+  ["鑺辩摱", "vase"],
+  ["鏉瓙", "cup"],
+  ["妞呭瓙", "chair"],
+].sort((a, b) => b[0].length - a[0].length);
+
+const localSemanticHints = {
+  druid: {
+    locked_identity: "druid character",
+    functional_parts: [
+      "hooded robe and layered cloak silhouette",
+      "wooden staff or ritual focus held or displayed beside the body",
+      "leaf, vine, bone, feather, or natural charm accessories attached to costume",
+      "belt pouches, satchel, and simple boots supporting a wilderness caster identity",
+    ],
+    shape_language: [
+      "full-body humanoid nature-caster silhouette with robe, cloak, staff, and readable limbs",
+      "upright fantasy druid character reference outline with hooded head, torso, arms, legs, and staff",
+      "robe-and-cloak character silhouette with natural accessory clusters kept on the costume",
+    ],
+    material_hints: ["coarse woven cloth", "weathered carved wood staff", "worn leather belt and pouches", "leaf, vine, bone, and feather accents"],
+    negative_boundaries: ["do not become a tree, animal, forest scene, abstract magic symbol, robe-only prop, staff-only prop, or faceless statue"],
+    reason: "Druid is a fantasy nature-magic character role, so it should compile as a humanoid character asset.",
+  },
+  paladin: {
+    locked_identity: "paladin character",
+    functional_parts: ["armored holy warrior silhouette", "shield or sword focus", "tabard, plate armor, and emblem details"],
+    shape_language: ["upright armored character reference silhouette", "heroic full-body armor outline"],
+    material_hints: ["polished metal armor", "cloth tabard", "leather straps"],
+    negative_boundaries: ["do not become a generic statue, weapon-only prop, or battle scene"],
+    reason: "Paladin is a fantasy character class with armor and holy-warrior identity markers.",
+  },
+  ranger: {
+    locked_identity: "ranger character",
+    functional_parts: ["hooded or cloaked scout silhouette", "bow or quiver focus", "boots, belt pouches, and travel gear"],
+    shape_language: ["lean outdoor scout character silhouette", "full-body archer reference outline"],
+    material_hints: ["leather", "cloth cloak", "wood bow", "muted natural colors"],
+    negative_boundaries: ["do not become a forest scene, animal companion, or weapon-only prop"],
+    reason: "Ranger is a character role with scout, archer, and wilderness equipment anchors.",
+  },
+  necromancer: {
+    locked_identity: "necromancer character",
+    functional_parts: ["dark robed caster silhouette", "staff, tome, or ritual focus", "bone, skull, or arcane accessory details"],
+    shape_language: ["full-body dark magic caster silhouette", "robe-and-ritual-focus character reference outline"],
+    material_hints: ["dark cloth", "aged leather", "bone ornaments", "dull metal accents"],
+    negative_boundaries: ["do not become a skeleton-only creature, graveyard scene, or abstract spell symbol"],
+    reason: "Necromancer is a fantasy caster character role with dark ritual identity markers.",
+  },
+};
 
 const contractLibrary = {
   THEMATIC_ASSET_SET: {
@@ -191,13 +340,13 @@ const contractLibrary = {
     forbiddenTerms: ["full person", "face", "eyes", "mouth", "paws", "engine block", "weapon blade"],
   },
   WHOLE_OBJECT: {
-    required: ["complete standalone object body", "clear outer silhouette", "recognizable functional parts"],
-    invariant: ["single object identity", "part relationships remain physically plausible", "no creature anatomy unless part of identity"],
-    bounds: ["proportion changes stay within the object's functional family", "surface variation cannot replace the object type"],
-    surface: ["material and finish match the locked identity"],
-    allowedSurface: ["controlled color range", "surface wear", "material finish", "edge treatment"],
+    required: ["complete standalone object body", "tag-specific recognizable silhouette", "recognizable functional parts or affordances"],
+    invariant: ["single object identity", "part relationships remain physically plausible", "no default box, cube, crate, or container fallback unless named by the tag"],
+    bounds: ["proportion changes stay within the object's semantic family", "surface variation cannot replace the object type"],
+    surface: ["material and finish match the locked identity and its expected real-world or stylized use"],
+    allowedSurface: ["controlled color range", "surface wear", "material finish", "edge treatment", "tag-specific trim or detail"],
     forbidden: ["body parts", "animal behavior", "full character transformation", "magic effects unless identity requires them"],
-    forbiddenTerms: ["running", "howling", "paws", "fur coat", "wings", "skull face"],
+    forbiddenTerms: ["running", "howling", "paws", "fur coat", "wings", "skull face", "generic box", "simple cube", "rectangular box", "shipping crate"],
   },
   WHOLE_CREATURE: {
     required: ["complete body", "head-to-body relationship", "limbs or locomotion structures", "species-level silhouette anchors"],
@@ -227,7 +376,7 @@ const contractLibrary = {
     forbiddenTerms: ["newborn", "juvenile", "adult stance", "veteran", "running", "crouching", "howling", "paws", "tail", "full body", "face", "skull with face"],
   },
   SURFACE_OR_FIBER_MODULE: {
-    required: ["standalone modular surface or fiber mass", "clear strand or sheet structure", "visible boundary without host body"],
+    required: ["standalone modular surface or fiber mass", "clear strand or sheet structure", "visible standalone module boundary"],
     invariant: ["does not include scalp, head, face, skin patch, or body unless requested", "remains a detachable module"],
     bounds: ["strand length, density, curl, clumping, and layering may vary", "color variation stays material-safe"],
     surface: ["fiber texture, strand grouping, thickness, sheen, rootless module boundary"],
@@ -340,56 +489,61 @@ const variationLibrary = {
     construction_axis: ["stable base", "raised rim", "separate decorative band", "symmetrical central body"],
   },
   WHOLE_OBJECT: {
-    geometry_axis: ["compact rectangular body", "rounded functional body", "wide stable base", "slender vertical profile"],
-    surface_axis: ["smooth matte finish", "fine surface grain", "light edge wear", "clean color separation"],
-    material_axis: ["painted metal", "molded plastic", "wood", "glass and rubber"],
-    construction_axis: ["visible seams", "separate base and main body", "functional cutouts", "raised edge border"],
+    geometry_axis: [
+      "tag-specific silhouette following the expected object family",
+      "recognizable primary form with distinct functional appendages",
+      "object-specific profile emphasizing its use-facing side",
+      "clear object-specific outline based on the tag's real asset identity",
+    ],
+    surface_axis: ["identity-matched surface finish", "fine tag-specific texture", "light edge wear on use-contact areas", "clean material separation"],
+    material_axis: ["tag-appropriate primary material", "mixed functional materials only where the object requires them", "painted or treated surface matching the object", "natural material finish when identity-safe"],
+    construction_axis: ["recognizable functional parts connected coherently", "use-facing feature separated from support or grip areas", "openings, joints, or contact regions only where semantically expected", "part seams following the object's real construction logic"],
   },
 };
 
 const diversityAxisLibrary = {
   WHOLE_OBJECT: {
     macro_silhouette_axis: [
-      "compact rectangular main body with a wider stable base",
-      "tall vertical body with a narrow upper section and broader lower mass",
-      "rounded functional body with flattened contact surfaces",
-      "wide horizontal body with clearly extended side volumes",
-      "stepped block silhouette with a raised central volume",
+      "tag-specific recognizable silhouette with an identity-derived outer contour",
+      "primary object form shaped by its expected function, with non-generic outer contour",
+      "use-facing profile that makes the object's purpose readable from the silhouette",
+      "asymmetric or specialized outline only where the tag's object family supports it",
+      "compact standalone object silhouette with tag-specific protrusions, openings, or contact areas",
     ],
     proportion_axis: [
-      "large primary mass with one smaller secondary control area",
-      "evenly balanced upper and lower volumes",
-      "thin outer shell surrounding a deeper central body",
-      "short thick body with oversized functional edge thickness",
-      "long shallow body with reduced height and extended width",
+      "main volume sized around the tag's semantic function rather than a neutral placeholder",
+      "primary, secondary, and support volumes balanced according to the object's expected use",
+      "contact, handle, opening, display, or support areas scaled only when semantically relevant",
+      "recognizable object proportions preserved while changing only safe local details",
+      "functional feature hierarchy kept readable without turning into a neutral primitive",
     ],
     part_layout_axis: [
-      "front-facing main surface with side seams and a rear service edge",
-      "central core framed by two symmetrical side elements",
-      "top opening or recess aligned with the main vertical axis",
-      "offset smaller part placed on the upper-right functional area",
-      "layered front plate sitting over a recessed back body",
+      "tag-specific functional parts placed where users expect them on that object type",
+      "support, grip, opening, rim, control, or contact regions included only when the tag implies them",
+      "major and minor parts separated clearly enough for image-to-3D reconstruction",
+      "front, side, top, or use-facing features chosen from the object's semantic anatomy",
+      "ornament, trim, or material breaks following the object's identity rather than a generic panel layout",
     ],
     construction_axis: [
-      "single molded outer shell with one visible seam line",
-      "two-piece body joined by a continuous rim",
-      "stacked modular layers with distinct thickness changes",
-      "raised border around the main face with shallow inset center",
-      "separate base piece connected to the main body by a narrow neck",
+      "construction follows the object's real or plausible assembly logic",
+      "separate functional regions joined without suggesting unrelated packaging",
+      "curved, tapered, hollow, framed, handled, or supported construction only when tag-appropriate",
+      "material transitions and seams reinforce the semantic object identity",
+      "integrated standalone asset construction with no arbitrary placeholder casing",
     ],
     surface_identity_axis: [
-      "clean matte surface with subtle edge wear",
-      "fine molded surface grain on broad flat areas",
-      "controlled color separation between body and functional parts",
-      "slight scuffing concentrated on exposed outer edges",
-      "smooth surface with small shadow-readable panel breaks",
+      "surface finish chosen from the object's expected material family",
+      "fine identity-specific texture on the most recognizable areas",
+      "controlled color separation between actual functional or decorative parts",
+      "subtle wear concentrated on semantically plausible contact areas",
+      "material grain, polish, fabric, ceramic, glass, metal, wood, or plastic behavior only when object-appropriate",
     ],
     material_axis: [
-      "painted metal and dark rubber inserts",
-      "molded plastic with satin finish",
-      "wood body with visible straight grain direction",
-      "glass-like inset over an opaque solid body",
-      "powder-coated metal with slightly darker edge seams",
+      "tag-appropriate primary material with a secondary accent only if useful",
+      "realistic material choice inferred from the object's common construction",
+      "stylized but identity-safe material treatment without changing the object family",
+      "natural or manufactured surface matched to the tag's expected asset",
+      "clean reference material finish emphasizing recognizability over abstract geometry",
     ],
     presentation_orientation_axis: [
       "front-centered view with slight top visibility",
@@ -824,12 +978,48 @@ const thematicBlueprintLibrary = {
       "DECORATIVE_OBJECT",
       "WHOLE_OBJECT",
     ],
-    silhouette: diversityAxisLibrary.WHOLE_OBJECT.macro_silhouette_axis,
-    proportion: diversityAxisLibrary.WHOLE_OBJECT.proportion_axis,
-    layout: diversityAxisLibrary.WHOLE_OBJECT.part_layout_axis,
-    construction: diversityAxisLibrary.WHOLE_OBJECT.construction_axis,
-    surface: diversityAxisLibrary.WHOLE_OBJECT.surface_identity_axis,
-    material: diversityAxisLibrary.WHOLE_OBJECT.material_axis,
+    silhouette: [
+      "concrete asset-family silhouette, not an abstract theme placeholder",
+      "recognizable character, creature, prop, vehicle, facade, or scene-kit outline",
+      "theme-specific outer contour with clear identity features",
+      "single focused asset silhouette with no neutral placeholder fallback",
+      "readable prop or kit shape derived from the theme's visual language",
+    ],
+    proportion: [
+      "proportions based on the chosen derived asset family",
+      "primary and secondary volumes arranged to make the concrete asset identity readable",
+      "theme exaggeration applied to real asset parts, not to a neutral block",
+      "functional or character-like proportions preserved according to the selected asset",
+      "compact display-safe proportions without collapsing into a primitive placeholder",
+    ],
+    layout: [
+      "identity features placed according to the selected asset family",
+      "theme motifs attached to meaningful parts such as costume, shell, facade, wheels, handle, or base",
+      "major parts separated clearly for one concrete asset",
+      "decorative theme language distributed over actual object surfaces",
+      "no unrelated mixed crowd of assets",
+    ],
+    construction: [
+      "construction follows the selected asset family before applying theme style",
+      "theme elements integrated as trims, materials, symbols, or part shapes",
+      "single coherent asset assembly with no arbitrary placeholder casing",
+      "compact diorama construction only when the derived asset is a scene kit",
+      "readable connected parts with clean image-to-3D boundaries",
+    ],
+    surface: [
+      "theme-consistent surface treatment on meaningful asset parts",
+      "painted, material, or motif accents tied to the concrete asset identity",
+      "clear material boundaries that support the chosen derived asset",
+      "stylized surface language without abstract block simplification",
+      "recognizable theme colors and motifs kept secondary to the asset subject",
+    ],
+    material: [
+      "theme-appropriate material matched to the selected asset family",
+      "painted resin, cloth, metal, ceramic, wood, glass, or creature surface only when family-appropriate",
+      "stylized collectible material supporting the concrete asset identity",
+      "functional material mix derived from prop, vehicle, facade, or tool use",
+      "clean image-to-3D material treatment without generic primitive surfaces",
+    ],
     orientation: diversityAxisLibrary.WHOLE_OBJECT.presentation_orientation_axis,
     style: diversityAxisLibrary.WHOLE_OBJECT.style_intensity_axis,
   },
@@ -968,25 +1158,77 @@ const collectionFamilyTemplates = {
   },
   WHOLE_OBJECT: {
     identities: [
-      "standard {tag} object asset",
-      "compact stylized {tag}",
-      "product-reference {tag}",
-      "toy-like collectible {tag}",
-      "vintage {tag}",
-      "sci-fi adapted {tag}",
-      "fantasy adapted {tag}",
-      "clean modular {tag}",
+      "recognizable {tag} asset with tag-specific functional parts",
+      "semantic reference {tag} object with a tag-specific silhouette",
+      "use-readable {tag} asset showing expected contact and support regions",
+      "stylized {tag} object preserving its real asset anatomy",
+      "collectible {tag} with identity-specific silhouette and surface details",
+      "vintage {tag} with plausible construction and material cues",
+      "fantasy adapted {tag} with the original object family still readable",
+      "clean image-to-3D {tag} reference with no generic placeholder fallback",
     ],
     families: ["WHOLE_OBJECT"],
   },
 };
 
+const comparisonBlueprintLibrary = {
+  identities: [
+    "character height comparison board",
+    "object size comparison board",
+    "scale reference lineup sheet",
+    "silhouette comparison chart",
+    "measurement reference panel",
+    "proportion comparison layout",
+  ],
+  layout_axis: [
+    "vertical lineup with aligned baseline and evenly spaced subjects",
+    "side-by-side silhouette lineup with a centered comparison ruler",
+    "front-facing comparison board with subjects arranged by height",
+    "clean chart-style layout with one dominant scale column",
+    "reference sheet with aligned feet position and top markers",
+  ],
+  marker_axis: [
+    "clear metric height ticks and readable scale markers",
+    "minimal neutral ruler marks with consistent interval spacing",
+    "subtle infographic labels with clean measuring guides",
+    "thin comparison lines and evenly spaced measurement bands",
+  ],
+  density_axis: [
+    "sparse layout with strong spacing between compared subjects",
+    "balanced presentation with one main scale marker and a few subjects",
+    "dense comparison board while keeping each silhouette readable",
+    "reference layout with moderate spacing and visible measurement bands",
+  ],
+  orientation_axis: [
+    "straight-on orthographic-style presentation",
+    "front-facing layout with no perspective scene distortion",
+    "flat comparison board view with all subjects aligned to the same ground line",
+  ],
+  style_axis: [
+    "clean reference-board treatment",
+    "neutral design-sheet presentation",
+    "minimal infographic display style",
+    "production reference sheet style",
+  ],
+};
+
 let latestResult = null;
+let historyReturnPage = "setup";
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   const rawTag = tagInput.value.trim();
   if (!rawTag) return;
+  const isRemote = selectedPromptModel && selectedPromptModel !== "local-semantic-compiler";
+  let semanticOverride = null;
+
+  if (isRemote) {
+    promptModelStatus.textContent = `Analyzing tag semantics with ${selectedPromptModel}...`;
+    semanticOverride = await resolveModelSemanticAnalysis(rawTag, selectedPromptModel);
+    promptModelStatus.textContent = semanticOverride
+      ? `宸茶瘑鍒涔変富浣擄細${semanticOverride.subject_term} / ${semanticOverride.selected_mode}`
+      : "Semantic pre-analysis unavailable; using local semantic lexicon.";
+  }
 
   // Local compiler builds the full structure (identity, route, diversity
   // matrix, validation) and a fallback set of prompts.
@@ -996,14 +1238,14 @@ form.addEventListener("submit", async (event) => {
     requestedStyle: styleSelect.value,
     diversityLevel: diversitySelect.value,
     count: clamp(Number(countInput.value) || 6, 1, 50),
+    semanticOverride,
   });
 
-  const isRemote = selectedPromptModel && selectedPromptModel !== "local-semantic-compiler";
   latestResult = result;
   result.prompt_model = selectedPromptModel;
   result.prompt_source = isRemote ? "lumina" : "local";
 
-  // For a remote model, every prompt must be model-authored — show a
+  // For a remote model, every prompt must be model-authored 鈥?show a
   // pending placeholder instead of the local draft (no local fallback).
   if (isRemote) {
     result.prompts.forEach((item) => {
@@ -1014,9 +1256,13 @@ form.addEventListener("submit", async (event) => {
 
   renderResult(result);
   showResultPage();
+  await saveArchive(result);
 
   if (isRemote) {
     await applyLuminaPrompts(result);
+    if (latestResult === result) {
+      await saveArchive(result);
+    }
   }
 });
 
@@ -1034,6 +1280,26 @@ backButton.addEventListener("click", () => {
   showSetupPage();
 });
 
+openHistoryButton.addEventListener("click", () => {
+  showHistoryPage("setup");
+});
+
+resultHistoryButton.addEventListener("click", () => {
+  showHistoryPage("result");
+});
+
+historyBackButton.addEventListener("click", () => {
+  if (historyReturnPage === "result" && latestResult) {
+    showResultPage();
+  } else {
+    showSetupPage();
+  }
+});
+
+refreshHistoryButton.addEventListener("click", () => {
+  loadHistoryList();
+});
+
 exportImagesButton.addEventListener("click", async () => {
   await exportGeneratedImages();
 });
@@ -1045,7 +1311,7 @@ const BATCH_CONCURRENCY = 3;
 batchTestButton.addEventListener("click", async () => {
   if (!latestResult?.prompts?.length) return;
   batchTestButton.disabled = true;
-  batchTestButton.textContent = "测试中";
+  batchTestButton.textContent = "测试中…";
 
   const prompts = latestResult.prompts;
   let cursor = 0;
@@ -1100,12 +1366,220 @@ loadDeerModels();
 
 function showResultPage() {
   setupPage.classList.add("is-hidden");
+  historyPage.classList.add("is-hidden");
   resultPage.classList.remove("is-hidden");
 }
 
 function showSetupPage() {
   resultPage.classList.add("is-hidden");
+  historyPage.classList.add("is-hidden");
   setupPage.classList.remove("is-hidden");
+}
+
+function showHistoryPage(returnPage = "setup") {
+  historyReturnPage = returnPage;
+  setupPage.classList.add("is-hidden");
+  resultPage.classList.add("is-hidden");
+  historyPage.classList.remove("is-hidden");
+  loadHistoryList();
+}
+
+async function saveArchive(result) {
+  if (!result) return null;
+  try {
+    const response = await fetch("/api/archive/save", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ record: buildArchiveRecord(result) }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.ok) throw new Error(data.error || "Archive save failed.");
+    result.archive_id = data.id;
+    result.id = data.id;
+    return data.id;
+  } catch (error) {
+    console.warn("Archive save failed:", error);
+    return null;
+  }
+}
+
+async function saveArchiveImage(result, promptIndex, payload) {
+  if (!result || !payload?.imageUrl) return null;
+  const archiveId = result.archive_id || (await saveArchive(result));
+  if (!archiveId) return null;
+
+  try {
+    const response = await fetch("/api/archive/image", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        archive_id: archiveId,
+        prompt_index: promptIndex,
+        imageUrl: payload.imageUrl,
+        source: payload.source,
+        model: payload.model,
+      }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.ok) throw new Error(data.error || "Archive image save failed.");
+
+    const prompt = result.prompts[promptIndex];
+    if (prompt) {
+      if (!Array.isArray(prompt.images)) prompt.images = [];
+      prompt.images.push(data.image);
+    }
+    return data.image;
+  } catch (error) {
+    console.warn("Archive image save failed:", error);
+    return null;
+  }
+}
+
+function buildArchiveRecord(result) {
+  return JSON.parse(
+    JSON.stringify({
+      id: result.archive_id || result.id,
+      archive_id: result.archive_id || result.id,
+      raw_tag: result.raw_tag,
+      route_tag: result.route_tag,
+      asset_form_mode: result.asset_form_mode,
+      prompt_model: result.prompt_model,
+      prompt_source: result.prompt_source,
+      image_model: selectedImageModel,
+      locked_identity: result.locked_identity,
+      semantic_analysis: result.semantic_analysis,
+      prompts: result.prompts,
+      validation_log: result.validation_log,
+      diversity_level: result.diversity_level,
+      diversity_matrix: result.diversity_matrix,
+      use_intent: result.use_intent,
+      identity_contract: result.identity_contract,
+    }),
+  );
+}
+
+async function loadHistoryList() {
+  historyStatus.textContent = "正在加载历史记录…";
+  historyList.className = "history-list empty-state";
+  historyList.innerHTML = "正在加载…";
+  try {
+    const response = await fetch("/api/archive/list");
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.ok) throw new Error(data.error || "无法加载历史记录。");
+    renderHistoryList(data.items || []);
+    historyStatus.textContent = `本地已保存 ${(data.items || []).length} 条历史记录。`;
+  } catch (error) {
+    historyStatus.textContent = error.message || "历史记录加载失败。";
+    historyList.className = "history-list empty-state";
+    historyList.innerHTML = "历史记录加载失败。";
+  }
+}
+
+function renderHistoryList(items) {
+  if (!items.length) {
+    historyList.className = "history-list empty-state";
+    historyList.innerHTML = "暂无历史记录。";
+    historyDetail.className = "history-detail empty-state";
+    historyDetail.innerHTML = "先生成一组提示词，系统会自动保存到历史记录。";
+    return;
+  }
+
+  historyList.className = "history-list";
+  historyList.innerHTML = items
+    .map(
+      (item) => `
+        <button class="history-item" type="button" data-archive-id="${escapeHtml(item.id)}">
+          ${
+            item.thumbnail_url
+              ? `<img class="history-thumb" src="${escapeHtml(item.thumbnail_url)}" alt="" />`
+              : `<span class="history-thumb is-empty"></span>`
+          }
+          <span class="history-main">
+            <strong>${escapeHtml(item.raw_tag || item.route_tag || "未命名")}</strong>
+            <span>${escapeHtml(item.locked_identity || item.asset_form_mode || "语义资产")}</span>
+            <span>${formatArchiveDate(item.updated_at || item.created_at)} · ${item.prompt_count || 0} 条提示词 · ${item.image_count || 0} 张图片</span>
+          </span>
+        </button>
+      `,
+    )
+    .join("");
+
+  historyList.querySelectorAll("[data-archive-id]").forEach((button) => {
+    button.addEventListener("click", () => openArchive(button.dataset.archiveId));
+  });
+}
+
+async function openArchive(id) {
+  if (!id) return;
+  historyDetail.className = "history-detail empty-state";
+  historyDetail.innerHTML = "正在加载…";
+  try {
+    const response = await fetch(`/api/archive/item/${encodeURIComponent(id)}`);
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.ok) throw new Error(data.error || "未找到历史记录。");
+    renderArchiveDetail(data.item);
+  } catch (error) {
+    historyDetail.className = "history-detail empty-state";
+    historyDetail.innerHTML = escapeHtml(error.message || "历史记录加载失败。");
+  }
+}
+
+function renderArchiveDetail(item) {
+  const prompts = Array.isArray(item.prompts) ? item.prompts : [];
+  historyDetail.className = "history-detail";
+  historyDetail.innerHTML = `
+    <div class="archive-summary">
+      <div>
+        <p class="eyebrow">历史档案</p>
+        <h2>${escapeHtml(item.raw_tag || item.route_tag || "未命名")}</h2>
+        <p class="section-subtitle">${escapeHtml(item.locked_identity?.locked_identity || item.asset_form_mode || "")}</p>
+      </div>
+      <div class="archive-tags">
+        <span class="tag info">${escapeHtml(item.prompt_source || "local")}</span>
+        <span class="tag">${escapeHtml(item.prompt_model || "local-semantic-compiler")}</span>
+        <span class="tag">${formatArchiveDate(item.created_at)}</span>
+      </div>
+    </div>
+    <div class="archive-prompt-list">
+      ${prompts.map((prompt, index) => renderArchivePrompt(prompt, index)).join("") || `<div class="empty-state">暂无已保存提示词。</div>`}
+    </div>
+  `;
+}
+
+function renderArchivePrompt(prompt, index) {
+  const images = Array.isArray(prompt.images) ? prompt.images : [];
+  return `
+    <article class="archive-prompt">
+      <div class="prompt-head">
+        <p class="prompt-title">提示词 ${index + 1}</p>
+        <span class="tag ${prompt.pending ? "warn" : prompt.error ? "bad" : "ok"}">${prompt.pending ? "生成中" : prompt.error ? "异常" : "已保存"}</span>
+      </div>
+      <pre class="prompt-body">${escapeHtml(prompt.prompt || prompt.error || "暂无提示词文本。")}</pre>
+      <div class="archive-images">
+        ${
+          images.length
+            ? images
+                .map(
+                  (image) => `
+                    <button class="archive-image" type="button" onclick="openLightbox('${escapeHtml(image.url)}')">
+                      <img src="${escapeHtml(image.url)}" alt="已保存图片 ${index + 1}" />
+                      <span>${escapeHtml(image.model || image.source || "图片")}</span>
+                    </button>
+                  `,
+                )
+                .join("")
+            : `<span class="muted-text">这一条提示词还没有保存图片。</span>`
+        }
+      </div>
+    </article>
+  `;
+}
+
+function formatArchiveDate(value) {
+  if (!value) return "-";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+  return date.toLocaleString();
 }
 
 // Render a model list as labelled groups of clickable chip buttons.
@@ -1143,12 +1617,12 @@ function imageModelGroupLabel(id) {
   const text = String(id || "").toLowerCase();
   if (text.includes("midjourney") || text.includes("niji")) return "Midjourney";
   if (text.startsWith("gpt-image")) return "GPT Image";
-  if (text.startsWith("gemini")) return "Nano Banana（Gemini）";
-  return "其他";
+  if (text.startsWith("gemini")) return "Nano Banana (Gemini)";
+  return "Other";
 }
 
 function promptModelGroupLabel(id) {
-  if (id === "local-semantic-compiler") return "本地编译器";
+  if (id === "local-semantic-compiler") return "Local compiler";
   const text = String(id || "").toLowerCase();
   if (text.startsWith("qwen")) return "Qwen";
   if (text.startsWith("claude")) return "Claude";
@@ -1163,17 +1637,17 @@ function promptModelGroupLabel(id) {
   return "其他";
 }
 
-const LOCAL_PROMPT_MODEL = { id: "local-semantic-compiler", name: "Local semantic compiler" };
+const LOCAL_PROMPT_MODEL = { id: "local-semantic-compiler", name: "本地语义编译器" };
 
 // Keep the persistent selection labels under the title in sync.
 function updateSelectedModelsDisplay() {
   if (selectedPromptNameEl) {
     const match = availablePromptModels.find((model) => model.id === selectedPromptModel);
-    selectedPromptNameEl.textContent = (match && match.name) || selectedPromptModel || "—";
+    selectedPromptNameEl.textContent = (match && match.name) || selectedPromptModel || "-";
   }
   if (selectedImageNameEl) {
     const match = availableImageModels.find((model) => model.id === selectedImageModel);
-    selectedImageNameEl.textContent = (match && match.name) || selectedImageModel || "—";
+    selectedImageNameEl.textContent = (match && match.name) || selectedImageModel || "-";
   }
 }
 
@@ -1193,7 +1667,7 @@ async function loadPromptModels() {
       validateSelectedPromptModel();
     });
     updateSelectedModelsDisplay();
-    promptModelStatus.textContent = data.note || `共 ${models.length} 个提示词模型可用。`;
+    promptModelStatus.textContent = data.note || `已加载 ${models.length} 个提示词模型。`;
     await validateSelectedPromptModel();
   } catch (error) {
     selectedPromptModel = LOCAL_PROMPT_MODEL.id;
@@ -1203,7 +1677,7 @@ async function loadPromptModels() {
       updateSelectedModelsDisplay();
     });
     updateSelectedModelsDisplay();
-    promptModelStatus.textContent = "提示词模型列表不可用，本地编译器已启用。";
+    promptModelStatus.textContent = "提示词模型列表不可用，已启用本地语义编译器。";
   }
 }
 
@@ -1222,11 +1696,11 @@ async function validateSelectedPromptModel() {
     if (token !== promptValidationToken) return;
 
     promptModelStatus.textContent = data.ok
-      ? `${model} 校验通过。${data.note || ""}`.trim()
+      ? `${model} 可用。${data.note || ""}`.trim()
       : `${model} 不可用。${data.note || data.error || "校验失败。"}`;
   } catch (error) {
     if (token !== promptValidationToken) return;
-    promptModelStatus.textContent = `${model} 校验不可用。`;
+    promptModelStatus.textContent = `${model} 不可用。`;
   }
 }
 
@@ -1246,6 +1720,11 @@ function buildLuminaMessages(result, indices) {
     "You are a senior prompt engineer for image-to-3D asset reference generation.",
     "For each numbered variation brief, write exactly one rich English image-generation prompt.",
     "Every prompt MUST: keep one single centered subject with a clear readable silhouette;",
+    "Treat the semantic_subject as the asset category owner; modifier terms may influence material, source language, or style, but must not replace the subject;",
+    "If asset_mode is CHARACTER_ENTITY, write a character reference asset with visible head/body/limbs/costume identity markers; do not collapse it into a prop, symbol, scenery, or abstract object;",
+    "If asset_mode is CHARACTER_ENTITY, the subject itself MUST be the full character. Accessories such as staff, amulet, cloak, belt, book, shield, bow, or ritual focus may appear only as worn, held, or attached character parts; never as standalone assets.",
+    "Never reinterpret a role/class word such as druid, paladin, ranger, necromancer, priest, monk, assassin, knight, or mage as a themed object collection when asset_mode is CHARACTER_ENTITY.",
+    "Use semantic_functional_parts and semantic_boundary_rules as hard constraints, not optional flavor.",
     "isolate it on a clean solid shadowless light-gray background; include no extra scenery, no text, no watermark;",
     "stay faithful to the locked identity and never include any forbidden drift.",
     `Return ONLY a compact JSON array of exactly ${indices.length} strings, in brief order. No keys, no commentary, no code fences.`,
@@ -1257,9 +1736,27 @@ function buildLuminaMessages(result, indices) {
       route: result.route_tag,
       locked_identity: result.locked_identity && result.locked_identity.locked_identity,
       asset_mode: result.asset_form_mode,
+      semantic_analysis: result.semantic_analysis,
+      semantic_source: result.semantic_analysis && result.semantic_analysis.source,
+      semantic_functional_parts: contract.required_recognizable_parts,
       required_parts: contract.required_recognizable_parts,
       invariant_geometry: contract.invariant_geometry,
+      semantic_boundary_rules: contract.semantic_boundary_rules,
       forbidden_drift: contract.forbidden_drift_boundaries,
+      generation_order: [
+        "asset boundary",
+        "locked identity",
+        "identity anchors",
+        "shape plan",
+        "proportion plan",
+        "part layout",
+        "construction",
+        "surface and material",
+        "presentation",
+        "use intent",
+        "negative boundary",
+        "clean isolated background",
+      ],
       is_ip_asset: result.is_ip_asset,
       variation_briefs: briefs,
     },
@@ -1303,6 +1800,118 @@ function ensureBackgroundClause(prompt) {
   return `${text}, ${BACKGROUND_CLAUSE}`;
 }
 
+const SEMANTIC_MODE_ENUM = [
+  "THEMATIC_ASSET_SET",
+  "ANATOMICAL_COMPONENT",
+  "SURFACE_OR_FIBER_MODULE",
+  "APPAREL_OR_ACCESSORY",
+  "WEAPON_OR_TOOL",
+  "MECHANICAL_COMPONENT",
+  "ARCHITECTURAL_ELEMENT",
+  "MATERIAL_SAMPLE",
+  "WHOLE_CREATURE",
+  "CHARACTER_ENTITY",
+  "DECORATIVE_OBJECT",
+  "WHOLE_OBJECT",
+];
+
+async function resolveModelSemanticAnalysis(rawTag, model) {
+  try {
+    const response = await fetch("/api/luma/generate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model,
+        messages: buildSemanticAnalysisMessages(rawTag),
+        temperature: 0.1,
+        max_tokens: 900,
+      }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!data.ok) throw new Error(data.error || "semantic analysis failed");
+    return normalizeSemanticAnalysis(parseJsonObject(data.content));
+  } catch (error) {
+    console.warn("Semantic pre-analysis failed:", error);
+    return null;
+  }
+}
+
+function buildSemanticAnalysisMessages(rawTag) {
+  const system = [
+    "You classify TAG words for image-to-3D asset prompt generation.",
+    "Return ONLY one compact JSON object. No markdown, no commentary.",
+    "Choose the semantic subject users most likely expect as a standalone 3D asset on a 3D_model/tag search site.",
+    "For compound tags, the head noun or strongest asset subject owns the category; earlier words are modifiers.",
+    "Do not default to box/cube/primitive geometry unless the tag explicitly names a box, cube, crate, or container.",
+  ].join(" ");
+  const user = JSON.stringify({
+    tag: rawTag,
+    allowed_modes: SEMANTIC_MODE_ENUM,
+    required_json_shape: {
+      normalized_tag: "english lowercase phrase",
+      subject_term: "semantic subject/head noun or short phrase",
+      selected_mode: "one allowed mode",
+      locked_identity: "readable English asset identity",
+      modifiers: [{ term: "modifier word", mode: "allowed mode if relevant", role: "material/source/theme/style/function" }],
+      functional_parts: ["expected recognizable parts or affordances"],
+      shape_language: ["semantic silhouette or part layout cues, not primitive geometry"],
+      material_hints: ["expected materials"],
+      negative_boundaries: ["what this tag should not become"],
+      confidence: 0.0,
+      reason: "short reason",
+    },
+  });
+  return [
+    { role: "system", content: system },
+    { role: "user", content: user },
+  ];
+}
+
+function parseJsonObject(content) {
+  const text = String(content || "").trim();
+  const objectMatch = text.match(/\{[\s\S]*\}/);
+  if (!objectMatch) return null;
+  try {
+    const parsed = JSON.parse(objectMatch[0]);
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : null;
+  } catch (error) {
+    return null;
+  }
+}
+
+function normalizeSemanticAnalysis(value) {
+  if (!value || typeof value !== "object") return null;
+  const selectedMode = SEMANTIC_MODE_ENUM.includes(value.selected_mode) ? value.selected_mode : "";
+  const subject = String(value.subject_term || value.normalized_tag || "").trim().toLowerCase();
+  if (!selectedMode || !subject) return null;
+  return {
+    source: "language_model",
+    normalized_tag: String(value.normalized_tag || subject).trim().toLowerCase(),
+    subject_term: subject,
+    selected_mode: selectedMode,
+    locked_identity: String(value.locked_identity || subject).trim(),
+    modifiers: Array.isArray(value.modifiers)
+      ? value.modifiers
+          .map((modifier) => ({
+            term: String(modifier.term || "").trim().toLowerCase(),
+            mode: SEMANTIC_MODE_ENUM.includes(modifier.mode) ? modifier.mode : "WHOLE_OBJECT",
+            role: String(modifier.role || "semantic modifier").trim(),
+          }))
+          .filter((modifier) => modifier.term)
+      : [],
+    functional_parts: toStringArray(value.functional_parts),
+    shape_language: toStringArray(value.shape_language),
+    material_hints: toStringArray(value.material_hints),
+    negative_boundaries: toStringArray(value.negative_boundaries),
+    confidence: clamp(Number(value.confidence) || 0.7, 0, 1),
+    reason: String(value.reason || "Language model semantic pre-analysis.").trim(),
+  };
+}
+
+function toStringArray(value) {
+  return Array.isArray(value) ? value.map((item) => String(item).trim()).filter(Boolean) : [];
+}
+
 // Author every prompt with the selected Lumina model. Briefs are split into
 // small chunks fired concurrently (so the model doesn't serialize one huge
 // generation), results stream in as each chunk lands, and unfilled briefs are
@@ -1319,7 +1928,7 @@ async function applyLuminaPrompts(result) {
   const isFilled = (index) => Boolean(result.prompts[index].prompt && result.prompts[index].prompt.trim());
   const updateProgress = (round) => {
     const done = result.prompts.filter((_, index) => isFilled(index)).length;
-    batchSummary.textContent = `正在用 ${model} 生成提示词…（${done}/${total}${round > 1 ? `，第 ${round} 轮` : ""}）`;
+    batchSummary.textContent = `正在使用 ${model} 生成提示词…（${done}/${total}${round > 1 ? `，第 ${round} 轮` : ""}）`;
   };
   let lastError = "";
 
@@ -1352,9 +1961,9 @@ async function applyLuminaPrompts(result) {
             }),
           });
           const data = await response.json().catch(() => ({}));
-          if (!data.ok) throw new Error(data.error || "生成失败。");
+          if (!data.ok) throw new Error(data.error || "提示词生成失败。");
           const generated = parsePromptList(data.content);
-          if (!generated || !generated.length) throw new Error("未能从模型输出解析出提示词。");
+          if (!generated || !generated.length) throw new Error("无法从模型输出中解析提示词。");
 
           const applied = Math.min(generated.length, chunk.length);
           for (let i = 0; i < applied; i += 1) {
@@ -1379,16 +1988,16 @@ async function applyLuminaPrompts(result) {
 
   const stillMissing = result.prompts.map((_, index) => index).filter((index) => !isFilled(index));
   if (stillMissing.length) {
-    // No local fallback — surface the gap instead of filling it locally.
+    // No local fallback - surface the gap instead of filling it locally.
     for (const idx of stillMissing) {
       result.prompts[idx].pending = false;
-      result.prompts[idx].error = `（${model} 未生成此条，请重新生成）`;
+      result.prompts[idx].error = `${model} 未生成这一条，请重试。`;
     }
     renderResult(result);
-    batchSummary.textContent = `${model} 仅生成 ${total - stillMissing.length}/${total} 条${lastError ? `（${lastError}）` : ""}，未使用本地兜底。`;
+    batchSummary.textContent = `${model} 已生成 ${total - stillMissing.length}/${total} 条提示词${lastError ? `；${lastError}` : ""}。`;
   } else {
     renderResult(result);
-    batchSummary.textContent = `${model} 已生成全部 ${total} 条提示词。`;
+    batchSummary.textContent = `${model} 已完成全部 ${total} 条提示词生成。`;
   }
 }
 
@@ -1408,7 +2017,7 @@ async function loadDeerModels() {
       models.find((model) => model.id.includes("gemini") && model.id.includes("image")) ||
       models[0];
     selectedImageModel = preferredModel.id;
-    imageModelStatus.textContent = data.note || `共 ${models.length} 个生图模型可用。`;
+    imageModelStatus.textContent = data.note || `已加载 ${models.length} 个生图模型。`;
     renderModelButtons(imageModelGrid, models, selectedImageModel, imageModelGroupLabel, (id) => {
       selectedImageModel = id;
       updateSelectedModelsDisplay();
@@ -1417,7 +2026,7 @@ async function loadDeerModels() {
   } catch (error) {
     availableImageModels = [{ id: "gemini-3.1-flash-image-preview", name: "gemini-3.1-flash-image-preview" }];
     selectedImageModel = "gemini-3.1-flash-image-preview";
-    imageModelStatus.textContent = error.message || "生图模型列表不可用，默认模型已启用。";
+    imageModelStatus.textContent = error.message || "生图模型列表不可用，已启用默认模型。";
     renderModelButtons(imageModelGrid, availableImageModels, selectedImageModel, imageModelGroupLabel, (id) => {
       selectedImageModel = id;
       updateSelectedModelsDisplay();
@@ -1426,16 +2035,21 @@ async function loadDeerModels() {
   }
 }
 
-function compileAssetPrompts({ rawTag, requestedIntent, requestedStyle, diversityLevel, count }) {
+function compileAssetPrompts({ rawTag, requestedIntent, requestedStyle, diversityLevel, count, semanticOverride = null }) {
   const normalizedTag = normalizeTag(rawTag);
   const route = detectRouteTag(rawTag, normalizedTag);
-  const candidates = analyzeCandidateSenses(normalizedTag, route);
-  const locked = lockIdentity(normalizedTag, candidates);
+  const semanticRoute = detectSemanticPromptRoute(rawTag, normalizedTag, semanticOverride);
+  const semanticAnalysis = analyzeTagSemantics(normalizedTag, route, semanticOverride);
+  const candidates = analyzeCandidateSenses(normalizedTag, route, semanticAnalysis);
+  const locked = lockIdentity(normalizedTag, candidates, semanticAnalysis);
   const ontology = classifyOntology(locked, candidates[0]);
   const contract = buildIdentityContract(locked, candidates[0]);
-  const assetFormMode = candidates[0].asset_type;
+  const assetFormMode =
+    semanticRoute.prompt_route === SEMANTIC_PROMPT_ROUTES.COMPARISON_REFERENCE
+      ? "COMPARISON_REFERENCE"
+      : candidates[0].asset_type;
   const useIntent = resolveUseIntent(assetFormMode, route, requestedIntent, requestedStyle);
-  const diversityMatrix = createBatchDiversityMatrix(assetFormMode, count, diversityLevel, rawTag);
+  const diversityMatrix = createBatchDiversityMatrix(assetFormMode, count, diversityLevel, rawTag, semanticAnalysis, semanticRoute);
   const prompts = [];
   const logs = [];
   let attempts = 0;
@@ -1479,6 +2093,8 @@ function compileAssetPrompts({ rawTag, requestedIntent, requestedStyle, diversit
     route_tag: route.route_tag,
     is_ip_asset: route.is_ip_asset,
     ip_confidence: route.ip_confidence,
+    semantic_route: semanticRoute,
+    semantic_analysis: semanticAnalysis,
     candidate_senses: candidates,
     locked_identity: locked,
     ontology,
@@ -1493,7 +2109,12 @@ function compileAssetPrompts({ rawTag, requestedIntent, requestedStyle, diversit
 }
 
 function normalizeTag(rawTag) {
-  return rawTag
+  const aliased = chineseTagAliases.reduce(
+    (text, [source, target]) => text.replaceAll(source, ` ${target} `),
+    rawTag,
+  );
+
+  return aliased
     .trim()
     .replace(/[_-]+/g, " ")
     .replace(/\s+/g, " ")
@@ -1501,9 +2122,9 @@ function normalizeTag(rawTag) {
 }
 
 function detectRouteTag(rawTag, normalizedTag) {
-  const hasLegalMark = /[™®©]/.test(rawTag);
+  const hasLegalMark = /[©®™]|\bTM\b/i.test(rawTag);
   const words = rawTag.trim().split(/\s+/).filter(Boolean);
-  const properCaseWords = words.filter((word) => /^[A-Z][A-Za-z0-9'’]+$/.test(word)).length;
+  const properCaseWords = words.filter((word) => /^[A-Z][A-Za-z0-9'+-]*$/.test(word)).length;
   const hasSeriesToken = /\b(mk|model|version|series|type)\s*[-]?\s*[a-z0-9]+\b/i.test(rawTag);
   const hasNamedEntityShape =
     words.length >= 2 && properCaseWords >= Math.max(2, Math.ceil(words.length * 0.7));
@@ -1530,21 +2151,175 @@ function detectRouteTag(rawTag, normalizedTag) {
   };
 }
 
-function analyzeCandidateSenses(normalizedTag, route) {
-  const tokens = normalizedTag.split(" ");
+function detectSemanticPromptRoute(rawTag, normalizedTag, semanticOverride = null) {
+  const text = `${rawTag} ${normalizedTag}`.toLowerCase();
+  const overrideRoute = semanticOverride && semanticOverride.prompt_route;
+  if (overrideRoute && Object.values(SEMANTIC_PROMPT_ROUTES).includes(overrideRoute)) {
+    return {
+      prompt_route: overrideRoute,
+      is_asset_subject: overrideRoute === SEMANTIC_PROMPT_ROUTES.SINGLE_ASSET,
+      reason: "Language-model semantic route override.",
+    };
+  }
+
+  const matchedHint = comparisonRouteHints.find((hint) => text.includes(hint));
+  if (matchedHint) {
+    return {
+      prompt_route: SEMANTIC_PROMPT_ROUTES.COMPARISON_REFERENCE,
+      is_asset_subject: false,
+      reason: `Matched comparison/reference intent: ${matchedHint}.`,
+    };
+  }
+
+  return {
+    prompt_route: SEMANTIC_PROMPT_ROUTES.SINGLE_ASSET,
+    is_asset_subject: true,
+    reason: "Default single-asset route.",
+  };
+}
+
+function analyzeTagSemantics(normalizedTag, route, semanticOverride = null) {
+  const tokens = normalizedTag.split(" ").filter(Boolean);
+  const matches = modeProfiles.flatMap((profile) =>
+    profile.score
+      .map((term) => {
+        const index = termIndexInTag(normalizedTag, term);
+        if (index < 0) return null;
+        const isExactTag = normalizedTag === term;
+        const tokenIndex = tokens.findIndex((token) => token === term);
+        return {
+          term,
+          mode: profile.mode,
+          assetFamily: profile.assetFamily,
+          index,
+          tokenIndex,
+          isExactTag,
+          priority: semanticModePriority[profile.mode] || 0,
+        };
+      })
+      .filter(Boolean),
+  );
+
+  if (semanticOverride && SEMANTIC_MODE_ENUM.includes(semanticOverride.selected_mode)) {
+    const overrideSubject = semanticOverride.subject_term || normalizedTag;
+    const localModifiers = matches
+      .filter((match) => match.term !== overrideSubject)
+      .map((match) => ({
+        term: match.term,
+        mode: match.mode,
+        role: semanticModifierRole(match.mode),
+      }));
+    const overrideModifiers = semanticOverride.modifiers || [];
+    return {
+      subject_term: overrideSubject,
+      selected_mode: route.is_ip_asset ? "CHARACTER_ENTITY" : semanticOverride.selected_mode,
+      locked_identity_hint: semanticOverride.locked_identity,
+      modifiers: mergeSemanticModifiers(overrideModifiers, localModifiers),
+      matched_terms: matches.map((match) => ({
+        term: match.term,
+        mode: match.mode,
+        index: match.index,
+      })),
+      functional_parts: semanticOverride.functional_parts || [],
+      shape_language: semanticOverride.shape_language || [],
+      material_hints: semanticOverride.material_hints || [],
+      negative_boundaries: semanticOverride.negative_boundaries || [],
+      source: semanticOverride.source || "language_model",
+      confidence: semanticOverride.confidence,
+      reason: semanticOverride.reason || `Language model selected "${overrideSubject}" as the semantic subject.`,
+    };
+  }
+
+  const nonThemeMatches = matches.filter((match) => match.mode !== "THEMATIC_ASSET_SET");
+  const pureTheme =
+    matches.some((match) => match.mode === "THEMATIC_ASSET_SET") &&
+    !nonThemeMatches.length;
+  const subjectPool = pureTheme ? matches : nonThemeMatches;
+  const subject =
+    subjectPool
+      .slice()
+      .sort((a, b) => {
+        if (a.isExactTag !== b.isExactTag) return a.isExactTag ? -1 : 1;
+        if (a.index !== b.index) return b.index - a.index;
+        return b.priority - a.priority;
+      })[0] || null;
+  const modifiers = matches
+    .filter((match) => !subject || match.term !== subject.term || match.mode !== subject.mode)
+    .map((match) => ({
+      term: match.term,
+      mode: match.mode,
+      role: semanticModifierRole(match.mode),
+    }));
+  const selectedMode = route.is_ip_asset
+    ? "CHARACTER_ENTITY"
+    : subject
+      ? subject.mode
+      : "WHOLE_OBJECT";
+  const subjectTerm = subject ? subject.term : normalizedTag;
+  const localHint = localSemanticHints[subjectTerm] || null;
+
+  return {
+    subject_term: subjectTerm,
+    selected_mode: selectedMode,
+    locked_identity_hint: localHint && localHint.locked_identity,
+    modifiers,
+    matched_terms: matches.map((match) => ({
+      term: match.term,
+      mode: match.mode,
+      index: match.index,
+    })),
+    reason: subject
+      ? localHint?.reason || `Selected "${subject.term}" as the 3D asset semantic subject; earlier matched terms are treated as modifiers unless they define a pure theme.`
+      : "No strong semantic subject matched; using standalone whole object fallback.",
+    functional_parts: localHint?.functional_parts || [],
+    shape_language: localHint?.shape_language || [],
+    material_hints: localHint?.material_hints || [],
+    negative_boundaries: localHint?.negative_boundaries || [],
+    source: localHint ? "local_semantic_hint" : "local_lexicon",
+    confidence: localHint ? 0.82 : undefined,
+  };
+}
+
+function mergeSemanticModifiers(primary, secondary) {
+  const seen = new Set();
+  return [...primary, ...secondary].filter((modifier) => {
+    const key = `${modifier.term}:${modifier.mode}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+function analyzeCandidateSenses(normalizedTag, route, semanticAnalysis) {
+  const tokens = normalizedTag.split(" ").filter(Boolean);
   const candidates = modeProfiles.map((profile) => {
-    const matched = profile.score.filter((term) => tokens.includes(term) || normalizedTag.includes(term));
-    const compoundBonus = tokens.length > 1 ? 0.08 : 0;
-    const score = clamp(0.18 + matched.length * 0.24 + compoundBonus, 0.04, 0.94);
+    const matched = profile.score.filter((term) => termIndexInTag(normalizedTag, term) >= 0);
+    const subjectMatch = semanticAnalysis.selected_mode === profile.mode;
+    const exactSubjectTerm = matched.includes(semanticAnalysis.subject_term);
+    const hasMatch = matched.length > 0;
+    const compoundBonus = hasMatch && tokens.length > 1 ? 0.08 : 0;
+    const priorityBonus = hasMatch || subjectMatch ? (semanticModePriority[profile.mode] || 0) / 1000 : 0;
+    const score = clamp(
+      (hasMatch || subjectMatch ? 0.12 : 0.04) +
+        matched.length * 0.16 +
+        compoundBonus +
+        (subjectMatch ? 0.44 : 0) +
+        (exactSubjectTerm ? 0.14 : 0) +
+        priorityBonus,
+      0.04,
+      0.96,
+    );
     return {
       semantic_sense: `${toTitleCase(normalizedTag)} as ${profile.assetFamily}`,
       possible_ontology_path: profile.ontology.concat([toTitleCase(normalizedTag)]),
       asset_type: profile.mode,
       asset_family: profile.assetFamily,
+      semantic_subject: semanticAnalysis.subject_term,
+      semantic_analysis: semanticAnalysis,
       asset_3d_relevance: matched.length ? "strong lexical asset match" : "fallback candidate",
       confidence: score,
       reason: matched.length
-        ? `Matched structural terms: ${matched.join(", ")}.`
+        ? `${subjectMatch ? "Selected semantic subject route. " : ""}Matched structural terms: ${matched.join(", ")}. ${semanticAnalysis.reason}`
         : "No direct structural term matched; retained as a fallback sense.",
     };
   });
@@ -1555,6 +2330,8 @@ function analyzeCandidateSenses(normalizedTag, route) {
       possible_ontology_path: ["Entity", "Fixed Identity Asset", toTitleCase(normalizedTag)],
       asset_type: "CHARACTER_ENTITY",
       asset_family: "Fixed identity asset",
+      semantic_subject: semanticAnalysis.subject_term,
+      semantic_analysis: semanticAnalysis,
       asset_3d_relevance: "high for reference-image-style 3D reconstruction",
       confidence: clamp(route.ip_confidence + 0.25, 0, 0.98),
       reason: "Route tag indicates a fixed visual identity; prompt logic remains identity-contract based.",
@@ -1566,6 +2343,8 @@ function analyzeCandidateSenses(normalizedTag, route) {
     possible_ontology_path: ["Object", "Standalone Asset", toTitleCase(normalizedTag)],
     asset_type: "WHOLE_OBJECT",
     asset_family: "Standalone whole object",
+    semantic_subject: semanticAnalysis.subject_term,
+    semantic_analysis: semanticAnalysis,
     asset_3d_relevance: "safe default for unknown asset tags",
     confidence: tokens.length === 1 ? 0.34 : 0.28,
     reason: "Generic fallback used when the tag has insufficient structural evidence.",
@@ -1574,7 +2353,7 @@ function analyzeCandidateSenses(normalizedTag, route) {
   return candidates.sort((a, b) => b.confidence - a.confidence).slice(0, 5);
 }
 
-function lockIdentity(normalizedTag, candidates) {
+function lockIdentity(normalizedTag, candidates, semanticAnalysis = null) {
   const top = candidates[0];
   const second = candidates[1];
   const confidenceGap = second ? top.confidence - second.confidence : top.confidence;
@@ -1587,12 +2366,14 @@ function lockIdentity(normalizedTag, candidates) {
 
   return {
     locked_identity:
-      top.asset_type === "THEMATIC_ASSET_SET"
+      semanticAnalysis && semanticAnalysis.locked_identity_hint
+        ? toTitleCase(semanticAnalysis.locked_identity_hint)
+        : top.asset_type === "THEMATIC_ASSET_SET"
         ? `${toTitleCase(normalizedTag)} Asset Collection`
         : toTitleCase(normalizedTag),
     confidence: top.confidence,
     ambiguity_state: ambiguityState,
-    selected_reason: `${top.semantic_sense} selected as the single core identity. ${top.reason}`,
+    selected_reason: `${top.semantic_sense} selected as the single core identity. ${semanticAnalysis?.reason || top.reason}`,
     rejected_senses: candidates.slice(1).map((candidate) => candidate.semantic_sense),
   };
 }
@@ -1616,14 +2397,22 @@ function buildIdentityContract(locked, candidate) {
   const profile = contractLibrary[mode] || contractLibrary.WHOLE_OBJECT;
   const identity = locked.locked_identity.toLowerCase();
   const requiredParts = profile.required.map((item) => item.replace("identity", identity));
+  const semantic = candidate.semantic_analysis || {};
+  const functionalParts = semantic.functional_parts || [];
+  const shapeLanguage = semantic.shape_language || [];
+  const materialHints = semantic.material_hints || [];
+  const negativeBoundaries = semantic.negative_boundaries || [];
 
   return {
-    required_recognizable_parts: requiredParts,
+    semantic_subject: semantic.subject_term || candidate.semantic_subject || identity,
+    semantic_modifiers: semantic.modifiers || [],
+    semantic_boundary_rules: [...semanticBoundaryRules(mode, semantic), ...negativeBoundaries],
+    required_recognizable_parts: [...functionalParts, ...requiredParts].slice(0, 8),
     invariant_geometry: profile.invariant,
-    allowed_geometry_bounds: profile.bounds,
+    allowed_geometry_bounds: [...shapeLanguage, ...profile.bounds].slice(0, 8),
     required_surface_traits: profile.surface,
     allowed_surface_variation: profile.allowedSurface,
-    material_constraints: inferMaterials(mode),
+    material_constraints: [...materialHints, ...inferMaterials(mode)].slice(0, 8),
     part_segmentation_rules: inferSegmentationRules(mode),
     scale_and_volume_rules: inferScaleRules(mode),
     pose_constraints: inferPoseConstraints(mode),
@@ -1631,6 +2420,7 @@ function buildIdentityContract(locked, candidate) {
     forbidden_lexical_terms: profile.forbiddenTerms,
     identity_preservation_notes: [
       "All variation axes must preserve the locked identity.",
+      "When the tag is compound, the semantic subject controls the asset type; modifiers may affect material, source, or style only.",
       "Surface traits may vary only when they stay within the identity contract.",
       "Geometry variation is rejected when it crosses asset-family boundaries.",
     ],
@@ -1639,6 +2429,7 @@ function buildIdentityContract(locked, candidate) {
 
 function resolveUseIntent(mode, route, requestedIntent, requestedStyle) {
   const defaultIntentByMode = {
+    COMPARISON_REFERENCE: "comparison reference layout",
     THEMATIC_ASSET_SET: "thematic asset collection",
     ANATOMICAL_COMPONENT: "anatomical reference",
     SURFACE_OR_FIBER_MODULE: "modular asset component",
@@ -1673,15 +2464,38 @@ function resolveUseIntent(mode, route, requestedIntent, requestedStyle) {
   };
 }
 
-function createBatchDiversityMatrix(mode, count, diversityLevel, rawTag = "") {
+function createBatchDiversityMatrix(mode, count, diversityLevel, rawTag = "", semanticAnalysis = null) {
+  if (mode === "COMPARISON_REFERENCE") {
+    return createComparisonDiversityMatrix(rawTag, count);
+  }
   if (mode === "THEMATIC_ASSET_SET") {
     return createThematicDiversityMatrix(rawTag, count, diversityLevel);
   }
 
-  return createSemanticCollectionMatrix(rawTag, mode, count, diversityLevel);
+  return createSemanticCollectionMatrix(rawTag, mode, count, diversityLevel, semanticAnalysis);
 }
 
-function createSemanticCollectionMatrix(rawTag, mode, count, diversityLevel) {
+function createComparisonDiversityMatrix(rawTag, count) {
+  const rows = count * 3;
+  const subject = normalizeTag(rawTag) || "comparison reference";
+  return Array.from({ length: rows }, (_, rowIndex) => ({
+    comparison_asset_identity:
+      comparisonBlueprintLibrary.identities[rowIndex % comparisonBlueprintLibrary.identities.length],
+    comparison_layout_axis:
+      comparisonBlueprintLibrary.layout_axis[rowIndex % comparisonBlueprintLibrary.layout_axis.length],
+    comparison_marker_axis:
+      comparisonBlueprintLibrary.marker_axis[(rowIndex * 2) % comparisonBlueprintLibrary.marker_axis.length],
+    comparison_density_axis:
+      comparisonBlueprintLibrary.density_axis[(rowIndex * 3) % comparisonBlueprintLibrary.density_axis.length],
+    presentation_orientation_axis:
+      comparisonBlueprintLibrary.orientation_axis[(rowIndex * 2) % comparisonBlueprintLibrary.orientation_axis.length],
+    style_intensity_axis:
+      comparisonBlueprintLibrary.style_axis[(rowIndex * 5) % comparisonBlueprintLibrary.style_axis.length],
+    comparison_subject: subject,
+  }));
+}
+
+function createSemanticCollectionMatrix(rawTag, mode, count, diversityLevel, semanticAnalysis = null) {
   const baseTag = normalizeTag(rawTag);
   const collection = getSemanticCollectionBlueprint(baseTag, mode);
   const library = getDiversityLibrary(mode);
@@ -1715,8 +2529,29 @@ function createSemanticCollectionMatrix(rawTag, mode, count, diversityLevel) {
       const stagger = Math.floor(rowIndex / (axisIndex + 1));
       plan[axis] = values[(rowIndex * stride + stagger + axisIndex * 2) % values.length];
     });
+    applySemanticAxisHints(plan, semanticAnalysis, rowIndex);
     return plan;
   });
+}
+
+function applySemanticAxisHints(plan, semanticAnalysis, rowIndex) {
+  if (!semanticAnalysis || (!semanticAnalysis.shape_language?.length && !semanticAnalysis.functional_parts?.length && !semanticAnalysis.material_hints?.length)) return;
+  const pick = (values) => (values && values.length ? values[rowIndex % values.length] : "");
+  const shape = pick(semanticAnalysis.shape_language);
+  const parts = pick(semanticAnalysis.functional_parts);
+  const material = pick(semanticAnalysis.material_hints);
+  if (shape) {
+    plan.macro_silhouette_axis = shape;
+    if (!plan.proportion_axis || /placeholder|generic/i.test(plan.proportion_axis)) {
+      plan.proportion_axis = `${shape} with identity-safe proportions`;
+    }
+  }
+  if (parts) {
+    plan.part_layout_axis = `${parts} kept visible as a recognizable functional or identity anchor`;
+  }
+  if (material) {
+    plan.material_axis = material;
+  }
 }
 
 function getSemanticCollectionBlueprint(baseTag, mode) {
@@ -1761,6 +2596,16 @@ function getThemeBlueprint(rawTag) {
 
 function selectVariationPlan(mode, attemptIndex, diversityMatrix, diversityLevel) {
   const matrixRow = diversityMatrix[attemptIndex % diversityMatrix.length] || {};
+  if (mode === "COMPARISON_REFERENCE") {
+    return [
+      { axis: "comparison_asset_identity", value: matrixRow.comparison_asset_identity, risk: "LOW" },
+      { axis: "comparison_layout_axis", value: matrixRow.comparison_layout_axis, risk: "LOW" },
+      { axis: "comparison_marker_axis", value: matrixRow.comparison_marker_axis, risk: "LOW" },
+      { axis: "comparison_density_axis", value: matrixRow.comparison_density_axis, risk: "LOW" },
+      { axis: "presentation_orientation_axis", value: matrixRow.presentation_orientation_axis, risk: "LOW" },
+      { axis: "style_intensity_axis", value: matrixRow.style_intensity_axis, risk: "LOW" },
+    ].filter((item) => item.value);
+  }
   const axes = axesForDiversityLevel(diversityLevel, mode);
   const identityAxes =
     mode === "THEMATIC_ASSET_SET"
@@ -1773,7 +2618,12 @@ function selectVariationPlan(mode, attemptIndex, diversityMatrix, diversityLevel
           { axis: "derived_asset_family", value: matrixRow.derived_asset_family, risk: "MEDIUM" },
         ].filter((item) => item.value);
 
-  return identityAxes.concat(axes
+  const effectiveAxes = axes.slice();
+  ["part_layout_axis", "material_axis"].forEach((axis) => {
+    if (matrixRow[axis] && !effectiveAxes.includes(axis)) effectiveAxes.push(axis);
+  });
+
+  return identityAxes.concat(effectiveAxes
     .filter((axis) => matrixRow[axis])
     .map((axis) => ({
       axis,
@@ -1819,6 +2669,15 @@ function expandAxisValues(values, suffix) {
 }
 
 function axesForDiversityLevel(level, mode) {
+  if (mode === "COMPARISON_REFERENCE") {
+    return [
+      "comparison_layout_axis",
+      "comparison_marker_axis",
+      "comparison_density_axis",
+      "presentation_orientation_axis",
+      "style_intensity_axis",
+    ];
+  }
   const baseAxes = [
     "macro_silhouette_axis",
     "proportion_axis",
@@ -1858,6 +2717,9 @@ function riskForAxis(axis) {
 function buildPrompt({ route, locked, assetFormMode, contract, useIntent, variation }) {
   const identity = locked.locked_identity.toLowerCase();
   const selected = Object.fromEntries(variation.map((item) => [item.axis, item.value]));
+  if (assetFormMode === "COMPARISON_REFERENCE") {
+    return buildComparisonPrompt({ locked, useIntent, selected });
+  }
   if (assetFormMode === "THEMATIC_ASSET_SET") {
     return buildThematicPrompt({ route, locked, contract, useIntent, selected });
   }
@@ -1876,8 +2738,20 @@ function buildPrompt({ route, locked, assetFormMode, contract, useIntent, variat
   const styleIntensity = selected.style_intensity_axis || useIntent.style_profile;
   const marker = route.is_ip_asset ? `${IP_MARKER}. ` : "";
   const negativeClause = buildNegativeClause(assetFormMode, contract);
+  const semanticClause = buildSemanticClause(contract);
 
-  return `${marker}A standalone 3D asset of ${articleFor(identity)} ${identity}. Identity anchors: ${contract.required_recognizable_parts[0]}, ${contract.required_recognizable_parts[1] || "clear identity-safe structure"}, and ${contract.required_recognizable_parts[2] || "readable outer silhouette"}. Shape plan: ${silhouette}. Proportion plan: ${proportion}. Part layout: ${layout}. Construction: ${construction}. Surface and material: ${surface}, using ${material}. Presentation: ${orientation}, ${styleIntensity}. Use intent: ${useIntent.inferred_use_intent}. ${negativeClause}, ${BACKGROUND_CLAUSE}.`;
+  return `${marker}A standalone 3D asset of ${articleFor(identity)} ${identity}. ${semanticClause} Identity anchors: ${contract.required_recognizable_parts[0]}, ${contract.required_recognizable_parts[1] || "clear identity-safe structure"}, and ${contract.required_recognizable_parts[2] || "readable outer silhouette"}. Shape plan: ${silhouette}. Proportion plan: ${proportion}. Part layout: ${layout}. Construction: ${construction}. Surface and material: ${surface}, using ${material}. Presentation: ${orientation}, ${styleIntensity}. Use intent: ${useIntent.inferred_use_intent}. ${negativeClause}, ${BACKGROUND_CLAUSE}.`;
+}
+
+function buildComparisonPrompt({ locked, useIntent, selected }) {
+  const identity = locked.locked_identity.toLowerCase();
+  const layout = selected.comparison_layout_axis || "clean comparison board layout";
+  const marker = selected.comparison_marker_axis || "clear measurement markers";
+  const density = selected.comparison_density_axis || "balanced spacing between compared subjects";
+  const orientation = selected.presentation_orientation_axis || "straight-on reference board view";
+  const style = selected.style_intensity_axis || useIntent.style_profile;
+  const identityLabel = selected.comparison_asset_identity || "comparison reference board";
+  return `A clean comparison reference layout for ${identity}: ${identityLabel}. Layout: ${layout}. Measurement system: ${marker}. Density: ${density}. Presentation: ${orientation}, ${style}. Keep it as a reference-board or chart-style comparison image rather than a single standalone object. Use intent: ${useIntent.inferred_use_intent}. No scenery, no decorative environment, no dramatic perspective, no unrelated props, ${BACKGROUND_CLAUSE}.`;
 }
 
 function buildCollectionPrompt({ route, locked, contract, useIntent, selected }) {
@@ -1886,8 +2760,17 @@ function buildCollectionPrompt({ route, locked, contract, useIntent, selected })
   const family = selected.derived_asset_family || "WHOLE_OBJECT";
   const marker = route.is_ip_asset ? `${IP_MARKER}. ` : "";
   const negativeClause = buildNegativeClause(family, contract);
+  const semanticClause = buildSemanticClause(contract);
+  const silhouette = selected.macro_silhouette_axis || "tag-specific readable standalone silhouette";
+  const proportion = selected.proportion_axis || contract.allowed_geometry_bounds[0];
+  const layout = selected.part_layout_axis || contract.part_segmentation_rules[0];
+  const construction = selected.construction_axis || contract.part_segmentation_rules[0];
+  const surface = selected.surface_identity_axis || contract.required_surface_traits[0];
+  const material = selected.material_axis || contract.material_constraints[0];
+  const orientation = selected.presentation_orientation_axis || "front-centered object view";
+  const styleIntensity = selected.style_intensity_axis || useIntent.style_profile;
 
-  return `${marker}A standalone 3D asset from the ${collectionName} asset collection: ${assetIdentity}. Derived asset family: ${family}. Identity anchors: ${contract.required_recognizable_parts[0]}, ${contract.required_recognizable_parts[1] || "clear identity-safe structure"}, and ${contract.required_recognizable_parts[2] || "readable outer silhouette"}. Shape plan: ${selected.macro_silhouette_axis}. Proportion plan: ${selected.proportion_axis}. Part layout: ${selected.part_layout_axis}. Construction: ${selected.construction_axis}. Surface and material: ${selected.surface_identity_axis}, using ${selected.material_axis}. Presentation: ${selected.presentation_orientation_axis}, ${selected.style_intensity_axis || useIntent.style_profile}. Use intent: ${useIntent.inferred_use_intent}. ${negativeClause}, ${BACKGROUND_CLAUSE}.`;
+  return `${marker}A standalone 3D asset from the ${collectionName} asset collection: ${assetIdentity}. Derived asset family: ${family}. ${semanticClause} Identity anchors: ${contract.required_recognizable_parts[0]}, ${contract.required_recognizable_parts[1] || "clear identity-safe structure"}, and ${contract.required_recognizable_parts[2] || "readable outer silhouette"}. Shape plan: ${silhouette}. Proportion plan: ${proportion}. Part layout: ${layout}. Construction: ${construction}. Surface and material: ${surface}, using ${material}. Presentation: ${orientation}, ${styleIntensity}. Use intent: ${useIntent.inferred_use_intent}. ${negativeClause}, ${BACKGROUND_CLAUSE}.`;
 }
 
 function buildThematicPrompt({ route, locked, contract, useIntent, selected }) {
@@ -1896,22 +2779,33 @@ function buildThematicPrompt({ route, locked, contract, useIntent, selected }) {
   const family = selected.derived_asset_family || "WHOLE_OBJECT";
   const marker = route.is_ip_asset ? `${IP_MARKER}. ` : "";
   const negativeClause = buildNegativeClause("THEMATIC_ASSET_SET", contract);
+  const semanticClause = buildSemanticClause(contract);
+  const silhouette = selected.macro_silhouette_axis || "concrete asset-family silhouette";
+  const proportion = selected.proportion_axis || contract.allowed_geometry_bounds[0];
+  const layout = selected.part_layout_axis || contract.part_segmentation_rules[0];
+  const construction = selected.construction_axis || contract.part_segmentation_rules[0];
+  const surface = selected.surface_identity_axis || contract.required_surface_traits[0];
+  const material = selected.material_axis || contract.material_constraints[0];
+  const orientation = selected.presentation_orientation_axis || "front-centered object view";
+  const styleIntensity = selected.style_intensity_axis || useIntent.style_profile;
 
-  return `${marker}A standalone 3D asset from the ${theme} theme: ${assetIdentity}. Derived asset family: ${family}. Identity anchors: a concrete single asset identity, theme-consistent animation design language, and a readable 3D silhouette. Shape plan: ${selected.macro_silhouette_axis}. Proportion plan: ${selected.proportion_axis}. Part layout: ${selected.part_layout_axis}. Construction: ${selected.construction_axis}. Surface and material: ${selected.surface_identity_axis}, using ${selected.material_axis}. Presentation: ${selected.presentation_orientation_axis}, ${selected.style_intensity_axis}. Use intent: ${useIntent.inferred_use_intent}. ${negativeClause}, ${BACKGROUND_CLAUSE}.`;
+  return `${marker}A standalone 3D asset from the ${theme} theme: ${assetIdentity}. Derived asset family: ${family}. ${semanticClause} Identity anchors: a concrete single asset identity, theme-consistent animation design language, and a readable 3D silhouette. Shape plan: ${silhouette}. Proportion plan: ${proportion}. Part layout: ${layout}. Construction: ${construction}. Surface and material: ${surface}, using ${material}. Presentation: ${orientation}, ${styleIntensity}. Use intent: ${useIntent.inferred_use_intent}. ${negativeClause}, ${BACKGROUND_CLAUSE}.`;
 }
 
 function buildNegativeClause(mode, contract) {
+  const semanticBoundary = (contract.semantic_boundary_rules || []).join(", ");
   if (mode === "THEMATIC_ASSET_SET") {
-    return `compile the theme into one concrete asset only and avoid default container fallback, crowded compositions, or abstract non-object forms`;
+    return `compile the theme into one concrete asset only and avoid default container fallback, crowded compositions, abstract non-object forms${semanticBoundary ? `, ${semanticBoundary}` : ""}`;
   }
   if (mode === "CHARACTER_ENTITY") {
-    return `keep the fixed identity markers visible with clear separation from unsupported scene content`;
+    return `keep the fixed identity markers visible with clear separation from unsupported scene content${semanticBoundary ? `, ${semanticBoundary}` : ""}`;
   }
-  return `keep the asset inside its locked identity boundary and exclude unsupported attachments, behaviors, or cross-category additions`;
+  return `keep the asset inside its locked identity boundary and exclude unsupported attachments, behaviors, or cross-category additions${semanticBoundary ? `, ${semanticBoundary}` : ""}`;
 }
 
 function validatePrompt({ prompt, route, contract, assetFormMode, existingPrompts, variation }) {
   const text = prompt.toLowerCase();
+  const positiveText = text.split(/\buse intent:/i)[0] || text;
   const issues = [];
   const forbidden = [
     ...fillerTerms,
@@ -1920,7 +2814,7 @@ function validatePrompt({ prompt, route, contract, assetFormMode, existingPrompt
   ];
 
   forbidden.forEach((term) => {
-    if (containsTerm(text, term)) {
+    if (containsTerm(positiveText, term)) {
       issues.push(`Forbidden term detected: ${term}`);
     }
   });
@@ -1976,7 +2870,7 @@ function validatePrompt({ prompt, route, contract, assetFormMode, existingPrompt
 }
 
 function diversityLabelCn(level) {
-  const map = { balanced: "均衡", expanded: "扩展", maximum: "最大（安全）" };
+  const map = { balanced: "Balanced", expanded: "Expanded", maximum: "Maximum" };
   return map[level] || toTitleCase(level || "");
 }
 
@@ -1986,14 +2880,14 @@ function validationStatusCn(status) {
 }
 
 function renderResult(result) {
-  resultTitle.textContent = `${result.raw_tag} · 提示词`;
+  resultTitle.textContent = `${result.raw_tag} · 提示词结果`;
   selectedImageModelText.textContent = `生图测试模型：${selectedImageModel}`;
-  routeTagEl.textContent = `${result.route_tag}（${Math.round(result.ip_confidence * 100)}%）`;
+  routeTagEl.textContent = `${result.route_tag} (${Math.round(result.ip_confidence * 100)}%)`;
   lockedIdentityEl.textContent = `${result.locked_identity.locked_identity} · ${result.locked_identity.ambiguity_state}`;
-  assetModeEl.textContent = result.asset_form_mode;
-  diversitySummaryEl.textContent = `${diversityLabelCn(result.diversity_level)} · 计划 ${result.diversity_matrix.length} 条`;
-  validationSummaryEl.textContent = `${result.prompts.length} 通过 / ${result.validation_log.filter((item) => item.status === "DRIFT_ERROR").length} 重新生成`;
-  batchSummary.textContent = `已为「${result.locked_identity.locked_identity}」编译 ${result.prompts.length} 条提示词。提示词模型：${result.prompt_model || "local-semantic-compiler"}。`;
+  assetModeEl.textContent = `${result.asset_form_mode}${result.semantic_route?.prompt_route ? ` · ${result.semantic_route.prompt_route}` : ""}${result.prompt_source ? ` · ${result.prompt_source}` : ""}`;
+  diversitySummaryEl.textContent = `${diversityLabelCn(result.diversity_level)} · 规划 ${result.diversity_matrix.length} 条`;
+  validationSummaryEl.textContent = `${result.prompts.length} 通过 / ${result.validation_log.filter((item) => item.status === "DRIFT_ERROR").length} 重生成`;
+  batchSummary.textContent = `已为 ${result.locked_identity.locked_identity} 生成 ${result.prompts.length} 条提示词。提示词模型：${result.prompt_model || "local-semantic-compiler"}。`;
   renderPrompts(result);
   renderLog(result.validation_log);
 }
@@ -2101,7 +2995,7 @@ function renderPrompts(result) {
             </div>
             <pre class="prompt-body${item.prompt ? "" : " is-pending"}">${escapeHtml(item.prompt || item.error || "正在生成…")}</pre>
             <div class="prompt-meta">
-              <span class="tag ${item.pending ? "warn" : item.error ? "bad" : "ok"}">${item.pending ? "生成中" : item.error ? "未生成" : validationStatusCn(item.validation.status)}</span>
+              <span class="tag ${item.pending ? "warn" : item.error ? "bad" : "ok"}">${item.pending ? "生成中" : item.error ? "缺失" : validationStatusCn(item.validation.status)}</span>
               <span class="tag info">${escapeHtml(result.route_tag)}</span>
               ${item.variation_axes
                 .slice(0, 5)
@@ -2120,6 +3014,22 @@ function renderPrompts(result) {
       },
     )
     .join("");
+
+  result.prompts.forEach((item, index) => {
+    const images = Array.isArray(item.images) ? item.images : [];
+    const savedImage = images[images.length - 1];
+    if (!savedImage?.url) return;
+    const preview = promptGrid.querySelector(`[data-preview-index="${index}"]`);
+    if (!preview) return;
+    preview.className = "image-preview has-image";
+    preview.innerHTML = `
+      <img src="${escapeHtml(savedImage.url)}" alt="已保存提示词图片 ${index + 1}" />
+      <div class="preview-caption">
+        <span class="tag ok">已保存</span>
+        <span class="tag">${escapeHtml(savedImage.source || savedImage.model || "archive")}</span>
+      </div>
+    `;
+  });
 
   promptGrid.querySelectorAll("[data-test-index]").forEach((button) => {
     button.addEventListener("click", async () => {
@@ -2162,10 +3072,10 @@ async function testPromptImage(prompt, index, button) {
 
   if (button) {
     button.disabled = true;
-    button.textContent = "测试中";
+    button.textContent = "测试中…";
   }
   preview.className = "image-preview is-loading";
-  preview.innerHTML = `<div class="preview-message">正在用 ${escapeHtml(selectedImageModel)} 生成图片…</div>`;
+  preview.innerHTML = `<div class="preview-message">正在使用 ${escapeHtml(selectedImageModel)} 生成图片…</div>`;
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 130000);
@@ -2183,7 +3093,7 @@ async function testPromptImage(prompt, index, button) {
       throw new Error(data.error || `生图失败（${response.status}）。`);
     }
     if (!data.imageUrl) {
-      throw new Error("生图完成，但未返回图片地址。");
+      throw new Error("生图完成，但没有返回图片地址。");
     }
 
     preview.className = "image-preview has-image";
@@ -2221,7 +3131,7 @@ async function exportGeneratedImages() {
   }
 
   exportImagesButton.disabled = true;
-  exportImagesButton.textContent = "导出中";
+  exportImagesButton.textContent = "导出中…";
 
   try {
     for (let index = 0; index < images.length; index += 1) {
@@ -2249,7 +3159,7 @@ function renderLog(logs) {
   validationLog.className = "log-list";
   if (!issueLogs.length) {
     validationLog.className = "log-list empty-state";
-    validationLog.innerHTML = "未发现偏移或结构冗余问题。";
+    validationLog.innerHTML = "未发现偏移或结构重复问题。";
     return;
   }
 
@@ -2360,6 +3270,30 @@ function inferPoseConstraints(mode) {
   return map[mode] || map.WHOLE_OBJECT;
 }
 
+function semanticBoundaryRules(mode, semantic) {
+  const modifierNotes = (semantic.modifiers || []).map((modifier) => {
+    if (modifier.mode === "MATERIAL_SAMPLE") return `${modifier.term} acts as material or surface behavior, not as a separate prop`;
+    if (modifier.mode === "WHOLE_CREATURE") return `${modifier.term} acts as species/source language, not a whole creature`;
+    if (modifier.mode === "THEMATIC_ASSET_SET") return `${modifier.term} acts as theme language, not the physical object itself`;
+    return `${modifier.term} remains a modifier, not the asset subject`;
+  });
+  const byMode = {
+    THEMATIC_ASSET_SET: ["do not model the theme word as an abstract box or generic object"],
+    ANATOMICAL_COMPONENT: ["do not include a host body, full creature, full head, face, pose, age, emotion, or behavior"],
+    SURFACE_OR_FIBER_MODULE: ["do not include scalp, head, face, eyes, body, standing pose, or character emotion"],
+    APPAREL_OR_ACCESSORY: ["do not include a full wearer body, face, animal body, engine, or weapon conversion"],
+    WEAPON_OR_TOOL: ["do not attach the object to a character hand or convert it into creature anatomy"],
+    MECHANICAL_COMPONENT: ["do not add fur, skin, creature limbs, wings, magic aura, or character face"],
+    ARCHITECTURAL_ELEMENT: ["do not expand into a full room, street, landscape, people, vehicles, or environment scene"],
+    MATERIAL_SAMPLE: ["do not transform the material into a weapon, character, animal, tool, or environment"],
+    DECORATIVE_OBJECT: ["do not expand into full scenery, creature body, machine assembly, or narrative prop set"],
+    WHOLE_CREATURE: ["do not convert the species into a tool, machine, unrelated creature, or extra-limb hybrid"],
+    CHARACTER_ENTITY: ["do not create a crowd, battle scene, heavy occlusion, or identity-changing outfit"],
+    WHOLE_OBJECT: ["do not add unrelated biology, character action, story scene, or cross-category attachments", "do not use a box, cube, crate, or container as the fallback shape unless the tag explicitly names one"],
+  };
+  return [...(byMode[mode] || byMode.WHOLE_OBJECT), ...modifierNotes];
+}
+
 function defaultStyleForMode(mode, intent) {
   if (mode === "THEMATIC_ASSET_SET") return "lightly stylized";
   if (intent.includes("toy")) return "toy-like";
@@ -2414,6 +3348,43 @@ function containsTerm(text, term) {
   const prefix = startsWithWord ? "\\b" : "";
   const suffix = endsWithWord ? "\\b" : "";
   return new RegExp(`${prefix}${escaped}${suffix}`, "i").test(text);
+}
+
+function termIndexInTag(text, term) {
+  const escaped = term.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const startsWithWord = /^[a-z0-9]/i.test(term);
+  const endsWithWord = /[a-z0-9]$/i.test(term);
+  const prefix = startsWithWord ? "\\b" : "";
+  const suffix = endsWithWord ? "\\b" : "";
+  const match = new RegExp(`${prefix}${escaped}${suffix}`, "i").exec(text);
+  return match ? match.index : -1;
+}
+
+function semanticModifierRole(mode) {
+  const roles = {
+    THEMATIC_ASSET_SET: "theme or world-language modifier",
+    MATERIAL_SAMPLE: "material or surface modifier",
+    WHOLE_CREATURE: "species/source modifier",
+    CHARACTER_ENTITY: "character identity modifier",
+    ARCHITECTURAL_ELEMENT: "construction style modifier",
+    MECHANICAL_COMPONENT: "mechanical-detail modifier",
+    APPAREL_OR_ACCESSORY: "wearable-detail modifier",
+    WEAPON_OR_TOOL: "functional-detail modifier",
+    SURFACE_OR_FIBER_MODULE: "surface-detail modifier",
+    ANATOMICAL_COMPONENT: "anatomical-detail modifier",
+    DECORATIVE_OBJECT: "ornamental modifier",
+  };
+  return roles[mode] || "descriptive modifier";
+}
+
+function buildSemanticClause(contract) {
+  const subject = contract.semantic_subject;
+  const modifiers = contract.semantic_modifiers || [];
+  if (!subject && !modifiers.length) return "";
+  const modifierText = modifiers.length
+    ? ` Modifiers: ${modifiers.map((modifier) => `${modifier.term} as ${modifier.role}`).join("; ")}.`
+    : "";
+  return `Semantic subject: ${subject}; this subject defines the asset category and must not be replaced by modifier terms.${modifierText}`;
 }
 
 function formatAxisName(axis) {
