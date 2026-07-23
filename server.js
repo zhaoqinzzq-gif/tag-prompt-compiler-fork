@@ -8,7 +8,9 @@ const archiveRoot = path.join(root, ".prompt-history");
 
 const host = process.env.HOST || "127.0.0.1";
 const port = Number(process.env.PORT || 4174);
-const deerApiBaseUrl = process.env.DEERAPI_BASE_URL || "https://api.deerapi.com";
+const deerApiBaseUrl = normalizeBaseUrl(
+  process.env.DEERAPI_BASE_URL || process.env.COMETAPI_BASE_URL || "https://api.cometapi.com/v1",
+);
 const deerApiTimeoutMs = Number(process.env.DEERAPI_TIMEOUT_MS || 120000);
 const lumaApiBaseUrl = process.env.LUMA_API_BASE_URL || "https://api.lumalabs.ai";
 const lumaModelsEndpoint = process.env.LUMA_MODELS_ENDPOINT || "";
@@ -16,7 +18,7 @@ const lumaChatEndpoint = process.env.LUMA_CHAT_ENDPOINT || "";
 const mjPollTimeoutMs = Number(process.env.MJ_POLL_TIMEOUT_MS || 240000);
 const lumaGenTimeoutMs = Number(process.env.LUMA_GEN_TIMEOUT_MS || 120000);
 
-// DeerAPI image-generation lineup with proper display names, grouped by
+// CometAPI image-generation lineup with proper display names, grouped by
 // the three request flows this server supports:
 //   - Gemini / Nano Banana -> /v1beta/models/{id}:generateContent
 //   - gpt-image            -> /v1/images/generations
@@ -58,7 +60,7 @@ function createServer() {
 
       if (req.method === "GET" && url.pathname === "/api/deer/status") {
         return sendJson(res, 200, {
-          configured: Boolean(process.env.DEERAPI_API_KEY),
+          configured: Boolean(imageApiKey()),
           keyPath: path.join(root, ".env.local"),
         });
       }
@@ -115,10 +117,10 @@ function createServer() {
 }
 
 async function handleImageGeneration(req, res) {
-  const apiKey = process.env.DEERAPI_API_KEY;
+  const apiKey = imageApiKey();
   if (!apiKey) {
     return sendJson(res, 500, {
-      error: `未配置 DEERAPI_API_KEY，请写入 ${path.join(root, ".env.local")}`,
+      error: `未配置 COMETAPI_API_KEY，请写入 ${path.join(root, ".env.local")}`,
     });
   }
 
@@ -146,7 +148,7 @@ async function handleImageGeneration(req, res) {
   return generateWithGemini(res, apiKey, model, imagePrompt, aspectRatio);
 }
 
-// Route a model id to the DeerAPI flow that can actually drive it.
+// Route a model id to the provider flow that can actually drive it.
 function imageProviderFor(model) {
   const text = String(model || "").toLowerCase();
   if (text.includes("midjourney") || text.includes("niji")) return "midjourney";
@@ -170,7 +172,7 @@ async function generateWithGemini(res, apiKey, model, imagePrompt, aspectRatio) 
   let upstream;
   try {
     upstream = await fetch(
-      `${deerApiBaseUrl}/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+      upstreamUrl(`/v1beta/models/${encodeURIComponent(model)}:generateContent`),
       {
         method: "POST",
         headers: {
@@ -192,8 +194,8 @@ async function generateWithGemini(res, apiKey, model, imagePrompt, aspectRatio) 
     const isAbort = error.name === "AbortError";
     return sendJson(res, isAbort ? 504 : 502, {
       error: isAbort
-        ? "DeerAPI 生图超时。"
-        : `无法连接 DeerAPI：${formatNetworkError(error)}。`,
+        ? "CometAPI 生图超时。"
+        : `无法连接 CometAPI：${formatNetworkError(error)}。`,
     });
   } finally {
     clearTimeout(timeout);
@@ -204,13 +206,15 @@ async function generateWithGemini(res, apiKey, model, imagePrompt, aspectRatio) 
 
   if (!upstream.ok) {
     return sendJson(res, upstream.status, {
-      error: extractErrorMessage(payload) || raw || `DeerAPI 请求失败（${upstream.status}）。`,
+      error: extractErrorMessage(payload) || raw || `CometAPI 请求失败（${upstream.status}）。`,
     });
   }
 
   const image = extractImage(payload);
   if (!image) {
-    return sendJson(res, 502, { error: "DeerAPI 返回中不包含图片。" });
+    return sendJson(res, 502, {
+      error: `CometAPI 返回中不包含图片。${describeImagePayload(payload, raw)}`,
+    });
   }
 
   return sendJson(res, 200, image);
@@ -223,7 +227,7 @@ async function generateWithGptImage(res, apiKey, model, imagePrompt, aspectRatio
 
   let upstream;
   try {
-    upstream = await fetch(`${deerApiBaseUrl}/v1/images/generations`, {
+    upstream = await fetch(upstreamUrl("/v1/images/generations"), {
       method: "POST",
       headers: {
         Authorization: `Bearer ${apiKey}`,
@@ -242,8 +246,8 @@ async function generateWithGptImage(res, apiKey, model, imagePrompt, aspectRatio
     const isAbort = error.name === "AbortError";
     return sendJson(res, isAbort ? 504 : 502, {
       error: isAbort
-        ? "DeerAPI 生图超时。"
-        : `无法连接 DeerAPI：${formatNetworkError(error)}。`,
+        ? "CometAPI 生图超时。"
+        : `无法连接 CometAPI：${formatNetworkError(error)}。`,
     });
   } finally {
     clearTimeout(timeout);
@@ -254,13 +258,15 @@ async function generateWithGptImage(res, apiKey, model, imagePrompt, aspectRatio
 
   if (!upstream.ok) {
     return sendJson(res, upstream.status, {
-      error: extractErrorMessage(payload) || raw || `DeerAPI 请求失败（${upstream.status}）。`,
+      error: extractErrorMessage(payload) || raw || `CometAPI 请求失败（${upstream.status}）。`,
     });
   }
 
   const image = extractImage(payload);
   if (!image) {
-    return sendJson(res, 502, { error: "DeerAPI 返回中不包含图片。" });
+    return sendJson(res, 502, {
+      error: `CometAPI 返回中不包含图片。${describeImagePayload(payload, raw)}`,
+    });
   }
 
   return sendJson(res, 200, image);
@@ -278,7 +284,7 @@ async function generateWithMidjourney(res, apiKey, model, imagePrompt, aspectRat
 
   let taskId;
   try {
-    const submit = await fetch(`${deerApiBaseUrl}/mj/submit/imagine`, {
+    const submit = await fetch(upstreamUrl("/mj/submit/imagine"), {
       method: "POST",
       headers,
       body: JSON.stringify({
@@ -297,7 +303,7 @@ async function generateWithMidjourney(res, apiKey, model, imagePrompt, aspectRat
     }
   } catch (error) {
     return sendJson(res, 502, {
-      error: `无法连接 DeerAPI Midjourney：${formatNetworkError(error)}。`,
+      error: `无法连接 CometAPI Midjourney：${formatNetworkError(error)}。`,
     });
   }
 
@@ -306,7 +312,7 @@ async function generateWithMidjourney(res, apiKey, model, imagePrompt, aspectRat
     await sleep(4000);
     let task;
     try {
-      const fetchRes = await fetch(`${deerApiBaseUrl}/mj/task/${encodeURIComponent(taskId)}/fetch`, {
+      const fetchRes = await fetch(upstreamUrl(`/mj/task/${encodeURIComponent(taskId)}/fetch`), {
         headers: { Authorization: `Bearer ${apiKey}` },
       });
       task = safeJsonParse(await fetchRes.text());
@@ -330,17 +336,17 @@ function sleep(ms) {
 }
 
 async function handleDeerModels(res) {
-  const apiKey = process.env.DEERAPI_API_KEY;
+  const apiKey = imageApiKey();
   if (!apiKey) {
     return sendJson(res, 200, {
       configured: false,
       models: IMAGE_MODEL_CATALOG,
-      note: "未配置 DEERAPI_API_KEY，显示默认生图模型。",
+      note: "未配置 COMETAPI_API_KEY，显示默认生图模型。",
     });
   }
 
   try {
-    const response = await fetch(`${deerApiBaseUrl}/v1beta/models`, {
+    const response = await fetch(upstreamUrl("/v1beta/models"), {
       headers: { Authorization: `Bearer ${apiKey}` },
     });
     const payload = await response.json().catch(() => ({}));
@@ -348,7 +354,7 @@ async function handleDeerModels(res) {
       return sendJson(res, 200, {
         configured: true,
         models: IMAGE_MODEL_CATALOG,
-        note: extractErrorMessage(payload) || "无法获取 DeerAPI 模型列表，显示默认生图模型。",
+        note: extractErrorMessage(payload) || "无法获取 CometAPI 模型列表，显示默认生图模型。",
       });
     }
 
@@ -363,13 +369,13 @@ async function handleDeerModels(res) {
     return sendJson(res, 200, {
       configured: true,
       models: models.length ? models : IMAGE_MODEL_CATALOG,
-      note: `已加载 ${models.length} 个 DeerAPI 生图模型。`,
+      note: `已加载 ${models.length} 个 CometAPI 生图模型。`,
     });
   } catch (error) {
     return sendJson(res, 200, {
       configured: true,
       models: IMAGE_MODEL_CATALOG,
-      note: `无法连接 DeerAPI 模型列表：${formatNetworkError(error)}。显示默认生图模型。`,
+      note: `无法连接 CometAPI 模型列表：${formatNetworkError(error)}。显示默认生图模型。`,
     });
   }
 }
@@ -576,7 +582,15 @@ async function handleLumaGenerate(req, res) {
       });
     }
 
-    return sendJson(res, 200, { ok: true, content: extractTextResponse(payload) });
+    const content = extractTextResponse(payload);
+    if (!content) {
+      return sendJson(res, 200, {
+        ok: false,
+        error: `提示词模型返回了空正文。${describeTextPayload(payload, raw)}`,
+      });
+    }
+
+    return sendJson(res, 200, { ok: true, content });
   } catch (error) {
     return sendJson(res, 200, {
       ok: false,
@@ -645,7 +659,7 @@ async function handleArchiveImage(req, res) {
   const image = {
     file: `images/${file}`,
     url: `/api/archive/asset/${encodeURIComponent(id)}/images/${encodeURIComponent(file)}`,
-    source: String(body.source || "deerapi"),
+    source: String(body.source || "cometapi"),
     model: String(body.model || ""),
     prompt_index: promptIndex,
     mime_type: imageData.mimeType,
@@ -785,6 +799,15 @@ function extractImage(payload) {
   if (openAiImage?.url) {
     return { imageUrl: openAiImage.url, source: "gpt-image" };
   }
+  if (openAiImage?.image_url) {
+    return { imageUrl: openAiImage.image_url, source: "gpt-image" };
+  }
+  if (openAiImage?.image?.url) {
+    return { imageUrl: openAiImage.image.url, source: "gpt-image" };
+  }
+  if (openAiImage?.image?.b64_json) {
+    return { imageUrl: `data:image/png;base64,${openAiImage.image.b64_json}`, source: "gpt-image" };
+  }
 
   const parts = payload?.candidates?.[0]?.content?.parts || [];
   for (const part of parts) {
@@ -795,18 +818,66 @@ function extractImage(payload) {
         source: "gemini",
       };
     }
+    if (part.fileData?.fileUri || part.file_data?.file_uri) {
+      return { imageUrl: part.fileData?.fileUri || part.file_data?.file_uri, source: "gemini" };
+    }
+    if (part.imageUrl?.url || part.image_url?.url) {
+      return { imageUrl: part.imageUrl?.url || part.image_url?.url, source: "gemini" };
+    }
   }
 
   return null;
 }
 
+function describeImagePayload(payload, raw) {
+  const message = extractErrorMessage(payload);
+  if (message) return `上游消息：${message}`;
+  const text = extractTextResponse(payload);
+  if (text) return `上游只返回了文本：${text.slice(0, 240)}`;
+  const keys = payload && typeof payload === "object" ? Object.keys(payload).slice(0, 12).join(", ") : "";
+  const rawSnippet = String(raw || "").slice(0, 240);
+  return keys ? `响应字段：${keys}。${rawSnippet}` : rawSnippet ? `响应摘要：${rawSnippet}` : "";
+}
+
 function extractTextResponse(payload) {
   const choice = payload?.choices?.[0];
-  const content = choice?.message?.content || choice?.text;
-  if (typeof content === "string" && content.trim()) return content.trim();
+  const content = choice?.message?.content || choice?.text || choice?.delta?.content;
+  const normalized = normalizeTextContent(content);
+  if (normalized) return normalized;
 
   const parts = payload?.candidates?.[0]?.content?.parts || [];
   return parts.map((part) => part.text).filter(Boolean).join(" ").trim();
+}
+
+function normalizeTextContent(content) {
+  if (typeof content === "string") return content.trim();
+  if (Array.isArray(content)) {
+    return content
+      .map((part) => {
+        if (typeof part === "string") return part;
+        if (typeof part?.text === "string") return part.text;
+        if (typeof part?.content === "string") return part.content;
+        if (typeof part?.input_text === "string") return part.input_text;
+        if (typeof part?.output_text === "string") return part.output_text;
+        return "";
+      })
+      .filter(Boolean)
+      .join("\n")
+      .trim();
+  }
+  return "";
+}
+
+function describeTextPayload(payload, raw) {
+  const choice = payload?.choices?.[0];
+  const finish = choice?.finish_reason ? `finish_reason=${choice.finish_reason}` : "";
+  const messageKeys =
+    choice?.message && typeof choice.message === "object"
+      ? `message fields=${Object.keys(choice.message).slice(0, 12).join(", ")}`
+      : "";
+  const usage = payload?.usage ? `usage=${JSON.stringify(payload.usage).slice(0, 220)}` : "";
+  const rawSnippet = String(raw || "").slice(0, 240);
+  return [finish, messageKeys, usage, rawSnippet ? `raw=${rawSnippet}` : ""].filter(Boolean).join("；");
 }
 
 function readJson(req, maxBytes = 1024 * 1024) {
@@ -849,6 +920,25 @@ function formatNetworkError(error) {
   if (error.cause?.address) parts.push(error.cause.address);
   if (error.cause?.port) parts.push(`port ${error.cause.port}`);
   return parts.join(" | ");
+}
+
+function normalizeBaseUrl(value) {
+  return String(value || "").trim().replace(/\/+$/, "");
+}
+
+function imageApiKey() {
+  return process.env.COMETAPI_API_KEY || process.env.DEERAPI_API_KEY;
+}
+
+function upstreamUrl(pathname) {
+  const pathnameWithSlash = pathname.startsWith("/") ? pathname : `/${pathname}`;
+  if (deerApiBaseUrl.endsWith("/v1") && pathnameWithSlash.startsWith("/v1/")) {
+    return `${deerApiBaseUrl}${pathnameWithSlash.slice(3)}`;
+  }
+  if (deerApiBaseUrl.endsWith("/v1") && pathnameWithSlash.startsWith("/v1beta/")) {
+    return `${deerApiBaseUrl.slice(0, -3)}${pathnameWithSlash}`;
+  }
+  return `${deerApiBaseUrl}${pathnameWithSlash}`;
 }
 
 function parseModelList(value) {

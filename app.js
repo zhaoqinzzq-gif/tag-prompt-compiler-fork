@@ -224,38 +224,38 @@ const comparisonRouteHints = [
 ];
 
 const chineseTagAliases = [
-  ["榫欒", "dragon horn"],
-  ["鐪肩潧", "eye"],
-  ["鐪肩悆", "eye"],
-  ["澶村彂", "hair"],
-  ["姣涘彂", "fur"],
-  ["缇芥瘺", "feather"],
-  ["槌炵墖", "scale"],
-  ["鐩旂敳", "armor"],
-  ["澶寸洈", "helmet"],
-  ["闈㈠叿", "mask"],
-  ["榻胯疆", "gear"],
-  ["闃€闂?", "valve"],
-  ["杩炴帴鍣?", "connector"],
-  ["铻轰笣", "screw"],
-  ["铻烘爴", "bolt"],
-  ["绐楁埛", "window"],
-  ["闂?", "door"],
-  ["鏌卞瓙", "column"],
-  ["鐭冲ご", "stone"],
-  ["姘存櫠", "crystal"],
-  ["鏈ㄥご", "wood"],
-  ["鐜荤拑", "glass"],
-  ["榫?", "dragon"],
-  ["鐙?", "wolf"],
-  ["鐚?", "cat"],
-  ["瑙掕壊", "character"],
-  ["鎴樺＋", "warrior"],
-  ["鏈哄櫒浜?", "robot"],
-  ["闆曞儚", "statue"],
-  ["鑺辩摱", "vase"],
-  ["鏉瓙", "cup"],
-  ["妞呭瓙", "chair"],
+  ["龙角", "dragon horn"],
+  ["眼睛", "eye"],
+  ["眼球", "eye"],
+  ["头发", "hair"],
+  ["毛发", "fur"],
+  ["羽毛", "feather"],
+  ["鳞片", "scale"],
+  ["盔甲", "armor"],
+  ["头盔", "helmet"],
+  ["面具", "mask"],
+  ["齿轮", "gear"],
+  ["阀门", "valve"],
+  ["连接器", "connector"],
+  ["螺丝", "screw"],
+  ["螺栓", "bolt"],
+  ["窗户", "window"],
+  ["门", "door"],
+  ["柱子", "column"],
+  ["石头", "stone"],
+  ["水晶", "crystal"],
+  ["木头", "wood"],
+  ["玻璃", "glass"],
+  ["龙", "dragon"],
+  ["狼", "wolf"],
+  ["猫", "cat"],
+  ["角色", "character"],
+  ["战士", "warrior"],
+  ["机器人", "robot"],
+  ["雕像", "statue"],
+  ["花瓶", "vase"],
+  ["杯子", "cup"],
+  ["椅子", "chair"],
 ].sort((a, b) => b[0].length - a[0].length);
 
 const localSemanticHints = {
@@ -458,8 +458,18 @@ const variationLibrary = {
   },
   WHOLE_CREATURE: {
     geometry_axis: ["lean body mass", "fuller torso volume", "longer neck-to-body ratio", "compact balanced proportions"],
-    surface_axis: ["natural coat pattern", "short smooth surface covering", "longer layered surface covering", "subtle mottled markings"],
-    material_axis: ["organic skin and coat surface", "smooth scale surface", "soft feather surface", "matte amphibian surface"],
+    surface_axis: [
+      "species-appropriate natural surface pattern",
+      "identity-safe coat, skin, scale, or feather detail only if anatomically supported by the tag",
+      "natural marking variation without species drift",
+      "surface detail matched to the named creature family",
+    ],
+    material_axis: [
+      "species-appropriate organic surface",
+      "natural fur, skin, scale, feather, or shell material only when the tag supports it",
+      "identity-safe natural creature material",
+      "clean biological reference surface without cross-species material swap",
+    ],
     pose_axis: ["neutral standing pose", "calm seated pose", "slow walking pose", "balanced side-view pose"],
     construction_axis: ["clear limb segmentation", "visible tail attachment", "distinct head and torso masses", "readable paw or foot forms"],
   },
@@ -750,32 +760,32 @@ const diversityAxisLibrary = {
       "even full-body volume distribution for stable reference extraction",
     ],
     part_layout_axis: [
-      "signature head, torso, limb, and accessory zones separated cleanly",
-      "front costume panels arranged symmetrically around the torso",
-      "visible accessory boundaries placed away from the face and silhouette edges",
+      "head, torso, limb, and identity marker zones separated cleanly",
+      "body or outfit features arranged according to the character role rather than a fixed costume template",
+      "optional accessories kept secondary and away from the face and silhouette edges",
       "arms relaxed with gaps left around the torso for readable outline",
       "fixed identity markings kept on the most visible front-facing surfaces",
     ],
     construction_axis: [
       "separate head, torso, and limb masses with clean transition zones",
-      "clear costume panel divisions without replacing the original outfit identity",
+      "clear body, clothing, or equipment boundaries without replacing the original role identity",
       "unoccluded signature parts exposed as independent readable shapes",
       "simple display-pose construction with no overlapping props",
-      "layered clothing or armor boundaries kept shallow and readable",
+      "role-appropriate clothing, equipment, or body boundaries kept shallow and readable",
     ],
     surface_identity_axis: [
       "identity-safe color blocks kept in their recognizable regions",
-      "clean costume material separation with fixed markings visible",
-      "subtle fabric or hard accessory finish without color drift",
-      "painted collectible-style surface while preserving signature color layout",
-      "neutral reference lighting on fixed body and costume markers",
+      "clean material separation with fixed markings visible",
+      "subtle surface finish without role or identity drift",
+      "controlled stylized surface while preserving signature color layout",
+      "neutral reference lighting on fixed body and identity markers",
     ],
     material_axis: [
-      "cloth and hard accessory materials",
-      "smooth stylized character surface",
-      "painted collectible surface",
+      "role-appropriate cloth, skin, armor, fur, or hard accessory materials",
+      "smooth stylized character surface without mascot conversion",
+      "controlled collectible surface only when suitable for the tag",
       "neutral reference material finish",
-      "lightly simplified fabric and armor-like surface mix",
+      "lightly simplified material mix matched to the character role",
     ],
     presentation_orientation_axis: [
       "front-centered reference view with full silhouette visible",
@@ -1112,8 +1122,8 @@ const collectionFamilyTemplates = {
       "bust reference {tag}",
       "toy-like {tag} character",
       "animation-ready visual reference {tag}",
-      "costume-focused {tag} character asset",
-      "clean mascot-style {tag}",
+      "role-focused {tag} character asset",
+      "clean readable {tag} character reference",
     ],
     families: ["CHARACTER_ENTITY"],
   },
@@ -1225,6 +1235,11 @@ form.addEventListener("submit", async (event) => {
   if (isRemote) {
     promptModelStatus.textContent = `Analyzing tag semantics with ${selectedPromptModel}...`;
     semanticOverride = await resolveModelSemanticAnalysis(rawTag, selectedPromptModel);
+    if (semanticOverride?.ip_gate === "LLM_CONFIRMED") {
+      promptModelStatus.textContent = `Building IP policy with ${selectedPromptModel}...`;
+      const ipPolicy = await resolveModelIpPolicy(rawTag, selectedPromptModel, semanticOverride);
+      if (ipPolicy) semanticOverride.ip_policy = ipPolicy;
+    }
     promptModelStatus.textContent = semanticOverride
       ? `宸茶瘑鍒涔変富浣擄細${semanticOverride.subject_term} / ${semanticOverride.selected_mode}`
       : "Semantic pre-analysis unavailable; using local semantic lexicon.";
@@ -1239,6 +1254,7 @@ form.addEventListener("submit", async (event) => {
     diversityLevel: diversitySelect.value,
     count: clamp(Number(countInput.value) || 6, 1, 50),
     semanticOverride,
+    authorPrompts: !isRemote,
   });
 
   latestResult = result;
@@ -1248,8 +1264,12 @@ form.addEventListener("submit", async (event) => {
   // For a remote model, every prompt must be model-authored 鈥?show a
   // pending placeholder instead of the local draft (no local fallback).
   if (isRemote) {
+    while (result.prompts.length < result.requested_count) {
+      result.prompts.push({ prompt: "", variation_axes: [], validation: { status: "PASS", issues: [] } });
+    }
     result.prompts.forEach((item) => {
       item.prompt = "";
+      item.variation_axes = [];
       item.pending = true;
     });
   }
@@ -1708,18 +1728,23 @@ async function validateSelectedPromptModel() {
 // prompt per local variation brief, under the locked identity contract.
 function buildLuminaMessages(result, indices) {
   const contract = result.identity_contract || {};
+  const isIpAsset = result.is_ip_asset === true;
   const briefs = indices.map((promptIndex, order) => {
-    const item = result.prompts[promptIndex];
-    const axes = (item.variation_axes || [])
-      .map((axis) => `${formatAxisName(axis.axis)}: ${axis.value}`)
-      .join("; ");
-    return `${order + 1}. ${axes}`;
+    return {
+      index: order + 1,
+      global_prompt_index: promptIndex + 1,
+      instruction: "Author a fresh variation plan from the boundary contract. Do not reuse local placeholder axes.",
+    };
   });
 
   const system = [
     "You are a senior prompt engineer for image-to-3D asset reference generation.",
-    "For each numbered variation brief, write exactly one rich English image-generation prompt.",
+    "For each requested prompt, first design your own logically valid variation plan, then write exactly one rich English image-generation prompt.",
+    "Local data is a boundary contract, not copy text. Do not stitch local axis wording into the prompt; use it only to understand allowed and forbidden boundaries.",
     "Every prompt MUST: keep one single centered subject with a clear readable silhouette;",
+    "If is_ip_asset is true, follow ip_policy as the highest-priority contract: select canonical_entities, preserve their visual_anchors, use only allowed_variation_axes, and avoid every forbidden_variation_axes / forbidden_drift item.",
+    "For IP assets, do not invent generic crowns, royal costumes, mascot costumes, unrelated bases, alternate materials, or new franchise elements unless they are explicitly present in ip_policy.",
+    "For IP assets, name the chosen canonical entity directly and keep it more important than the generic tag text.",
     "Treat the semantic_subject as the asset category owner; modifier terms may influence material, source language, or style, but must not replace the subject;",
     "If asset_mode is CHARACTER_ENTITY, write a character reference asset with visible head/body/limbs/costume identity markers; do not collapse it into a prop, symbol, scenery, or abstract object;",
     "If asset_mode is CHARACTER_ENTITY, the subject itself MUST be the full character. Accessories such as staff, amulet, cloak, belt, book, shield, bow, or ritual focus may appear only as worn, held, or attached character parts; never as standalone assets.",
@@ -1727,7 +1752,8 @@ function buildLuminaMessages(result, indices) {
     "Use semantic_functional_parts and semantic_boundary_rules as hard constraints, not optional flavor.",
     "isolate it on a clean solid shadowless light-gray background; include no extra scenery, no text, no watermark;",
     "stay faithful to the locked identity and never include any forbidden drift.",
-    `Return ONLY a compact JSON array of exactly ${indices.length} strings, in brief order. No keys, no commentary, no code fences.`,
+    `Return ONLY a compact JSON array of exactly ${indices.length} objects, in request order.`,
+    `Each object shape: {"title":"short asset title","prompt":"full English image prompt","variation_axes":[{"axis":"brief axis name","value":"your variation value"}]}. No commentary, no code fences.`,
   ].join(" ");
 
   const user = JSON.stringify(
@@ -1737,28 +1763,29 @@ function buildLuminaMessages(result, indices) {
       locked_identity: result.locked_identity && result.locked_identity.locked_identity,
       asset_mode: result.asset_form_mode,
       semantic_analysis: result.semantic_analysis,
+      ip_policy: isIpAsset ? result.ip_policy || null : null,
       semantic_source: result.semantic_analysis && result.semantic_analysis.source,
       semantic_functional_parts: contract.required_recognizable_parts,
-      required_parts: contract.required_recognizable_parts,
-      invariant_geometry: contract.invariant_geometry,
-      semantic_boundary_rules: contract.semantic_boundary_rules,
-      forbidden_drift: contract.forbidden_drift_boundaries,
-      generation_order: [
-        "asset boundary",
-        "locked identity",
-        "identity anchors",
-        "shape plan",
-        "proportion plan",
-        "part layout",
-        "construction",
-        "surface and material",
-        "presentation",
-        "use intent",
-        "negative boundary",
-        "clean isolated background",
-      ],
-      is_ip_asset: result.is_ip_asset,
-      variation_briefs: briefs,
+      boundary_contract: isIpAsset
+        ? {
+            required_parts: contract.required_recognizable_parts,
+            invariant_geometry: contract.invariant_geometry,
+            semantic_boundary_rules: contract.semantic_boundary_rules,
+            forbidden_drift: contract.forbidden_drift_boundaries,
+          }
+        : {
+            required_parts: contract.required_recognizable_parts?.slice(0, 5) || [],
+            semantic_boundary_rules: contract.semantic_boundary_rules?.slice(0, 5) || [],
+            forbidden_drift: contract.forbidden_drift_boundaries?.slice(0, 5) || [],
+          },
+      prompt_policy: {
+        local_role: "boundary_only",
+        model_role: "author_variation_plan_and_prompt",
+        required_end_state: "single image-to-3D reference prompt per item",
+        avoid: ["copying local axis phrases verbatim", "template-like prompt stitching", "unsupported category drift"],
+      },
+      is_ip_asset: isIpAsset,
+      prompt_requests: briefs,
     },
     null,
     2,
@@ -1780,24 +1807,61 @@ function parsePromptList(content) {
     try {
       const parsed = JSON.parse(arrayMatch[0]);
       if (Array.isArray(parsed)) {
-        const cleaned = parsed.map((entry) => String(entry).trim()).filter(Boolean);
+        const cleaned = parsed
+          .map((entry) => {
+            if (entry && typeof entry === "object" && !Array.isArray(entry)) {
+              return {
+                title: String(entry.title || "").trim(),
+                prompt: String(entry.prompt || entry.text || "").trim(),
+                variation_axes: Array.isArray(entry.variation_axes)
+                  ? entry.variation_axes
+                      .map((axis) => ({
+                        axis: String(axis.axis || "variation").trim(),
+                        value: String(axis.value || "").trim(),
+                        risk: "LOW",
+                      }))
+                      .filter((axis) => axis.axis && axis.value)
+                  : [],
+              };
+            }
+            return { prompt: String(entry).trim(), variation_axes: [] };
+          })
+          .filter((entry) => entry.prompt);
         if (cleaned.length) return cleaned;
       }
     } catch (error) {
-      // fall through to line parsing
+      return null;
     }
   }
+  if (looksLikeJsonPromptOutput(text)) return null;
   const lines = text
     .split(/\n+/)
     .map((line) => line.replace(/^\s*(?:\d+[.)]|[-*•])\s*/, "").replace(/^["']|["']$/g, "").trim())
-    .filter(Boolean);
-  return lines.length ? lines : null;
+    .filter(isLikelyPromptText);
+  return lines.length ? lines.map((prompt) => ({ prompt, variation_axes: [] })) : null;
 }
 
 function ensureBackgroundClause(prompt) {
   const text = String(prompt).trim();
   if (/background/i.test(text)) return text;
   return `${text}, ${BACKGROUND_CLAUSE}`;
+}
+
+function looksLikeJsonPromptOutput(text) {
+  const value = String(text || "").trim();
+  return /^[\[{]/.test(value) || /"(?:title|prompt|variation_axes)"\s*:/.test(value);
+}
+
+function isLikelyPromptText(value) {
+  const text = String(value || "").trim();
+  if (!text) return false;
+  if (text.length < 40) return false;
+  if (/^[\[{,\]}]+$/.test(text)) return false;
+  if (/^"(?:title|prompt|variation_axes)"\s*:/.test(text)) return false;
+  if (/^["']?(?:title|prompt|variation_axes)["']?\s*[:,]?$/i.test(text)) return false;
+  if (!/[a-zA-Z]/.test(text)) return false;
+  const wordCount = (text.match(/[a-zA-Z][a-zA-Z'-]*/g) || []).length;
+  return wordCount >= 8;
 }
 
 const SEMANTIC_MODE_ENUM = [
@@ -1816,54 +1880,88 @@ const SEMANTIC_MODE_ENUM = [
 ];
 
 async function resolveModelSemanticAnalysis(rawTag, model) {
-  try {
-    const response = await fetch("/api/luma/generate", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model,
-        messages: buildSemanticAnalysisMessages(rawTag),
-        temperature: 0.1,
-        max_tokens: 900,
-      }),
-    });
-    const data = await response.json().catch(() => ({}));
-    if (!data.ok) throw new Error(data.error || "semantic analysis failed");
-    return normalizeSemanticAnalysis(parseJsonObject(data.content));
-  } catch (error) {
-    console.warn("Semantic pre-analysis failed:", error);
-    return null;
+  const attempts = [
+    { messages: buildSemanticAnalysisMessages(rawTag), max_tokens: 2200 },
+    { messages: buildSemanticAnalysisRetryMessages(rawTag), max_tokens: 1800 },
+  ];
+  let lastError = "";
+
+  for (const attempt of attempts) {
+    try {
+      const response = await fetch("/api/luma/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model,
+          messages: attempt.messages,
+          temperature: 0,
+          max_tokens: attempt.max_tokens,
+        }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!data.ok) throw new Error(data.error || "semantic analysis failed");
+      const normalized = normalizeSemanticAnalysisWithIpGate(parseJsonObject(data.content), rawTag);
+      if (normalized) return normalized;
+      throw new Error("semantic analysis JSON did not normalize");
+    } catch (error) {
+      lastError = error.message || String(error);
+    }
   }
+
+  console.warn("Semantic pre-analysis failed:", lastError);
+  return null;
 }
 
 function buildSemanticAnalysisMessages(rawTag) {
   const system = [
     "You classify TAG words for image-to-3D asset prompt generation.",
-    "Return ONLY one compact JSON object. No markdown, no commentary.",
-    "Choose the semantic subject users most likely expect as a standalone 3D asset on a 3D_model/tag search site.",
-    "For compound tags, the head noun or strongest asset subject owns the category; earlier words are modifiers.",
-    "Do not default to box/cube/primitive geometry unless the tag explicitly names a box, cube, crate, or container.",
+    "Return ONLY one compact JSON object under 180 words. No markdown, no commentary.",
+    "Decide whether the tag is a named IP/franchise/character universe/fixed-identity asset.",
+    "Product policy: if the tag plausibly names a known character, mascot, internet monster, horror entity, game character, franchise title, cast universe, brand figure, or pop-culture entity, prefer the IP/fixed-identity interpretation.",
+    "Only set is_ip_asset false when the tag is clearly a generic/common object, animal, anatomy, material, profession, gender, style, tool, or broad asset category with no fixed named identity.",
+    "If IP-like or ambiguous-but-known, set is_ip_asset true, provide numeric ip_confidence, a human-readable locked_identity, and concrete visual identity_anchors.",
+    "locked_identity must be the actual name or family identity, never true, false, yes, no, or a category label by itself.",
+    "Use selected_mode from the allowed list only. For franchise/cast IP tags, prefer CHARACTER_ENTITY unless the tag is clearly a place, object, vehicle, or material.",
+    "For non-IP tags, keep normal semantic classification and do not force CHARACTER_ENTITY.",
+    "Do not spend tokens explaining your reasoning.",
   ].join(" ");
   const user = JSON.stringify({
     tag: rawTag,
     allowed_modes: SEMANTIC_MODE_ENUM,
-    required_json_shape: {
-      normalized_tag: "english lowercase phrase",
-      subject_term: "semantic subject/head noun or short phrase",
-      selected_mode: "one allowed mode",
-      locked_identity: "readable English asset identity",
-      modifiers: [{ term: "modifier word", mode: "allowed mode if relevant", role: "material/source/theme/style/function" }],
-      functional_parts: ["expected recognizable parts or affordances"],
-      shape_language: ["semantic silhouette or part layout cues, not primitive geometry"],
-      material_hints: ["expected materials"],
-      negative_boundaries: ["what this tag should not become"],
-      confidence: 0.0,
-      reason: "short reason",
-    },
+    output_json_keys: [
+      "is_ip_asset",
+      "ip_confidence",
+      "ip_reason",
+      "normalized_tag",
+      "subject_term",
+      "selected_mode",
+      "locked_identity",
+      "identity_anchors",
+      "functional_parts",
+      "shape_language",
+      "material_hints",
+      "negative_boundaries",
+      "confidence",
+      "reason",
+    ],
   });
   return [
     { role: "system", content: system },
     { role: "user", content: user },
+  ];
+}
+
+function buildSemanticAnalysisRetryMessages(rawTag) {
+  return [
+    {
+      role: "system",
+      content:
+        "Return only minified JSON. No reasoning text. For ambiguous known characters/monsters/franchises, prefer IP. For clearly generic common tags, do not force IP. Keys: is_ip_asset, ip_confidence, subject_term, selected_mode, locked_identity, identity_anchors, reason.",
+    },
+    {
+      role: "user",
+      content: `Classify this TAG for image-to-3D prompt generation: "${rawTag}". If it is a known or plausibly known franchise/IP/character universe/internet monster/horror entity/game character, mark it as IP and return concrete visual anchors. locked_identity must be a name, not true/false.`,
+    },
   ];
 }
 
@@ -1879,17 +1977,49 @@ function parseJsonObject(content) {
   }
 }
 
-function normalizeSemanticAnalysis(value) {
+function normalizeSemanticAnalysis(value, rawTag = "") {
   if (!value || typeof value !== "object") return null;
-  const selectedMode = SEMANTIC_MODE_ENUM.includes(value.selected_mode) ? value.selected_mode : "";
-  const subject = String(value.subject_term || value.normalized_tag || "").trim().toLowerCase();
-  if (!selectedMode || !subject) return null;
+  const lockedIdentityText = normalizeLockedIdentityText(value.locked_identity);
+  const selectedModeRaw = value.selected_mode || value.category || "";
+  const selectedMode =
+    SEMANTIC_MODE_ENUM.includes(selectedModeRaw)
+      ? selectedModeRaw
+      : String(selectedModeRaw).toLowerCase().includes("character")
+        ? "CHARACTER_ENTITY"
+        : /\bip\b|franchise|brand|series|universe/i.test(String(selectedModeRaw))
+          ? "CHARACTER_ENTITY"
+        : String(selectedModeRaw).toLowerCase().includes("creature") || String(selectedModeRaw).toLowerCase().includes("animal")
+          ? "WHOLE_CREATURE"
+          : String(value.ip_like || value.is_ip_asset) === "true"
+            ? "CHARACTER_ENTITY"
+            : "";
+  const subject = String(value.subject_term || value.subject || value.normalized_tag || lockedIdentityText || rawTag).trim().toLowerCase();
+  if (!subject) return null;
+  const rawIpConfidence = Number(value.ip_confidence);
+  const isIpAsset =
+    typeof value.is_ip_asset === "boolean"
+      ? value.is_ip_asset
+      : typeof value.ip_like === "boolean"
+        ? value.ip_like
+        : typeof value.is_ip === "boolean"
+          ? value.is_ip
+          : undefined;
+  const identityAnchors = toStringArray(value.identity_anchors || value.anchors || value.visual_anchors);
+  const ipConfidence = Number.isFinite(rawIpConfidence)
+    ? clamp(rawIpConfidence, 0, 1)
+    : isIpAsset === true && identityAnchors.length
+      ? 0.82
+      : undefined;
   return {
     source: "language_model",
     normalized_tag: String(value.normalized_tag || subject).trim().toLowerCase(),
     subject_term: subject,
-    selected_mode: selectedMode,
-    locked_identity: String(value.locked_identity || subject).trim(),
+    selected_mode: selectedMode || "WHOLE_OBJECT",
+    locked_identity: lockedIdentityText || (isIpAsset === true ? toTitleCase(subject || normalizeTag(rawTag)) : subject),
+    is_ip_asset: isIpAsset,
+    ip_confidence: ipConfidence,
+    ip_reason: String(value.ip_reason || "").trim(),
+    identity_anchors: identityAnchors,
     modifiers: Array.isArray(value.modifiers)
       ? value.modifiers
           .map((modifier) => ({
@@ -1906,6 +2036,190 @@ function normalizeSemanticAnalysis(value) {
     confidence: clamp(Number(value.confidence) || 0.7, 0, 1),
     reason: String(value.reason || "Language model semantic pre-analysis.").trim(),
   };
+}
+
+function normalizeSemanticAnalysisWithIpGate(value, rawTag = "") {
+  const analysis = normalizeSemanticAnalysis(value, rawTag);
+  if (!analysis) return null;
+  const confidence = typeof analysis.ip_confidence === "number" ? analysis.ip_confidence : 0;
+  const hasAnchors = Array.isArray(analysis.identity_anchors) && analysis.identity_anchors.length > 0;
+  const ipClear = analysis.is_ip_asset === true && confidence >= 0.72 && hasAnchors;
+  const ipClearFalse = analysis.is_ip_asset === false && (confidence <= 0.35 || confidence >= 0.55);
+  return {
+    ...analysis,
+    is_ip_asset: ipClear ? true : ipClearFalse ? false : undefined,
+    ip_gate: ipClear ? "LLM_CONFIRMED" : ipClearFalse ? "LLM_REJECTED" : "LLM_INCONCLUSIVE",
+  };
+}
+
+function buildIpPolicy(analysis, rawTag) {
+  if (analysis?.ip_policy && isUsableIpPolicy(analysis.ip_policy)) {
+    return normalizeIpPolicy(analysis.ip_policy, analysis, rawTag);
+  }
+  const lockedIdentity = analysis?.locked_identity || toTitleCase(normalizeTag(rawTag) || rawTag || "asset");
+  const subjectTerm = analysis?.subject_term || normalizeTag(rawTag);
+  const anchors = Array.isArray(analysis?.identity_anchors) && analysis.identity_anchors.length
+    ? analysis.identity_anchors.slice(0, 8)
+    : inferIpAnchorsFromTag(subjectTerm);
+  const familyLabel = analysis?.reason || `${lockedIdentity} IP family`;
+  const canonicalEntities = inferCanonicalEntities(lockedIdentity, subjectTerm, analysis);
+  const allowedVariationAxes = [
+    "entity_selection",
+    "pose",
+    "expression",
+    "age_or_stage",
+    "canonical_outfit_or_state",
+    "view_angle",
+    "reference_style",
+  ];
+  const forbiddenVariationAxes = [
+    "material_replacement",
+    "species_swap",
+    "genre_swap",
+    "unrelated_costume",
+    "abstract_object_conversion",
+  ];
+  return {
+    ip_family: familyLabel,
+    ip_subject_type: analysis?.selected_mode === "CHARACTER_ENTITY" ? "character_cast" : "single_character",
+    locked_ip_identity: lockedIdentity,
+    canonical_entities: canonicalEntities,
+    identity_anchors: anchors,
+    allowed_variation_axes: allowedVariationAxes,
+    forbidden_variation_axes: forbiddenVariationAxes,
+    variation_policy:
+      "Generate diverse prompts only by selecting canonical entities and varying allowed axes while preserving visual anchors.",
+  };
+}
+
+async function resolveModelIpPolicy(rawTag, model, semanticAnalysis) {
+  try {
+    const response = await fetch("/api/luma/generate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model,
+        messages: buildIpPolicyMessages(rawTag, semanticAnalysis),
+        temperature: 0.2,
+        max_tokens: 1800,
+      }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!data.ok) throw new Error(data.error || "IP policy generation failed");
+    return normalizeIpPolicy(parseJsonObject(data.content), semanticAnalysis, rawTag);
+  } catch (error) {
+    console.warn("IP policy generation failed:", error);
+    return null;
+  }
+}
+
+function buildIpPolicyMessages(rawTag, semanticAnalysis) {
+  const system = [
+    "You build a reusable IP prompt policy for image-to-3D reference generation.",
+    "Return ONLY one compact JSON object. No markdown, no commentary.",
+    "Do not invent random decorative variants. Canonical entities and allowed variations must be plausible for the IP identity.",
+    "If the IP is a cast/franchise tag, include multiple major canonical entities. If it is a single character/object IP, include that entity only plus logical variations.",
+  ].join(" ");
+  const user = JSON.stringify({
+    tag: rawTag,
+    semantic_analysis: semanticAnalysis,
+    required_json_shape: {
+      ip_family: "franchise / character universe / brand universe",
+      ip_subject_type: "single_character | character_cast | object_asset | creature_species | vehicle | location | symbol",
+      locked_ip_identity: "fixed IP identity to preserve",
+      canonical_entities: [
+        {
+          name: "canonical entity name",
+          role: "primary | secondary | antagonist | iconic_object",
+          visual_anchors: ["specific visual identity anchor"],
+          allowed_variations: ["pose/expression/stage/outfit/view variation that fits canon"],
+          forbidden_drift: ["identity-breaking drift to avoid"],
+        },
+      ],
+      identity_anchors: ["overall IP visual anchors"],
+      allowed_variation_axes: ["entity_selection", "pose", "expression", "age_or_stage", "canonical_outfit_or_state", "view_angle", "reference_style"],
+      forbidden_variation_axes: ["material_replacement", "species_swap", "genre_swap", "unrelated_costume", "abstract_object_conversion"],
+      variation_policy: "one sentence rule",
+    },
+  });
+  return [
+    { role: "system", content: system },
+    { role: "user", content: user },
+  ];
+}
+
+function normalizeIpPolicy(value, analysis, rawTag) {
+  const fallbackIdentity = analysis?.locked_identity || toTitleCase(normalizeTag(rawTag) || rawTag || "asset");
+  if (!value || typeof value !== "object") return null;
+  const entities = Array.isArray(value.canonical_entities)
+    ? value.canonical_entities
+        .map((entity) => ({
+          name: String(entity.name || "").trim(),
+          role: String(entity.role || "primary").trim(),
+          visual_anchors: toStringArray(entity.visual_anchors || entity.identity_anchors || entity.anchors),
+          allowed_variations: toStringArray(entity.allowed_variations),
+          forbidden_drift: toStringArray(entity.forbidden_drift),
+        }))
+        .filter((entity) => entity.name && entity.visual_anchors.length)
+    : [];
+  if (!entities.length) return null;
+  return {
+    ip_family: String(value.ip_family || value.family || fallbackIdentity).trim(),
+    ip_subject_type: String(value.ip_subject_type || "single_character").trim(),
+    locked_ip_identity: String(value.locked_ip_identity || fallbackIdentity).trim(),
+    canonical_entities: entities,
+    identity_anchors: toStringArray(value.identity_anchors || analysis?.identity_anchors),
+    allowed_variation_axes: toStringArray(value.allowed_variation_axes).length
+      ? toStringArray(value.allowed_variation_axes)
+      : ["entity_selection", "pose", "expression", "age_or_stage", "canonical_outfit_or_state", "view_angle", "reference_style"],
+    forbidden_variation_axes: toStringArray(value.forbidden_variation_axes).length
+      ? toStringArray(value.forbidden_variation_axes)
+      : ["material_replacement", "species_swap", "genre_swap", "unrelated_costume", "abstract_object_conversion"],
+    variation_policy: String(value.variation_policy || "Preserve canonical identity while varying only logically allowed axes.").trim(),
+  };
+}
+
+function isUsableIpPolicy(value) {
+  return Boolean(value && typeof value === "object" && Array.isArray(value.canonical_entities) && value.canonical_entities.length);
+}
+
+function inferIpAnchorsFromTag(subjectTerm) {
+  const text = String(subjectTerm || "").toLowerCase();
+  const anchors = [];
+  if (/lion|cat|feline/.test(text)) {
+    anchors.push("recognizable feline silhouette", "distinctive facial proportions", "iconic mane or head framing");
+  } else if (/mouse|rat/.test(text)) {
+    anchors.push("small animal silhouette", "large signature ears", "iconic facial proportions");
+  } else if (/princess|queen|king|hero|villain|character/.test(text)) {
+    anchors.push("distinctive face", "signature costume identity", "recognizable character silhouette");
+  } else {
+    anchors.push("recognizable silhouette", "signature face or head markers", "canonical color and costume identity");
+  }
+  return anchors;
+}
+
+function inferCanonicalEntities(lockedIdentity, subjectTerm, analysis) {
+  const text = `${lockedIdentity} ${subjectTerm} ${analysis?.normalized_tag || ""}`.toLowerCase();
+  const entities = [];
+  const push = (name, role, anchors, variations, drift) => {
+    entities.push({
+      name,
+      role,
+      visual_anchors: anchors,
+      allowed_variations: variations,
+      forbidden_drift: drift,
+    });
+  };
+
+  const baseName = lockedIdentity;
+  push(
+    baseName,
+    "primary",
+    analysis?.identity_anchors?.length ? analysis.identity_anchors.slice(0, 4) : inferIpAnchorsFromTag(subjectTerm).slice(0, 4),
+    ["pose variation", "expression variation", "age or stage variation", "view angle variation", "canonical outfit/state variation"],
+    ["material swap that breaks identity", "species swap", "genre swap", "genericization"],
+  );
+  return entities;
 }
 
 function toStringArray(value) {
@@ -1957,7 +2271,8 @@ async function applyLuminaPrompts(result) {
             body: JSON.stringify({
               model,
               messages: buildLuminaMessages(result, chunk),
-              max_tokens: Math.min(4000, 400 + chunk.length * 260),
+              temperature: 0.75,
+              max_tokens: Math.min(6000, 1200 + chunk.length * 900),
             }),
           });
           const data = await response.json().catch(() => ({}));
@@ -1968,7 +2283,10 @@ async function applyLuminaPrompts(result) {
           const applied = Math.min(generated.length, chunk.length);
           for (let i = 0; i < applied; i += 1) {
             const idx = chunk[i];
-            result.prompts[idx].prompt = ensureBackgroundClause(generated[i]);
+            const authored = normalizeAuthoredPrompt(generated[i]);
+            result.prompts[idx].prompt = ensureBackgroundClause(authored.prompt);
+            if (authored.title) result.prompts[idx].title = authored.title;
+            if (authored.variation_axes.length) result.prompts[idx].variation_axes = authored.variation_axes;
             result.prompts[idx].pending = false;
             delete result.prompts[idx].error;
           }
@@ -1988,7 +2306,6 @@ async function applyLuminaPrompts(result) {
 
   const stillMissing = result.prompts.map((_, index) => index).filter((index) => !isFilled(index));
   if (stillMissing.length) {
-    // No local fallback - surface the gap instead of filling it locally.
     for (const idx of stillMissing) {
       result.prompts[idx].pending = false;
       result.prompts[idx].error = `${model} 未生成这一条，请重试。`;
@@ -1999,6 +2316,43 @@ async function applyLuminaPrompts(result) {
     renderResult(result);
     batchSummary.textContent = `${model} 已完成全部 ${total} 条提示词生成。`;
   }
+}
+
+function normalizeAuthoredPrompt(entry) {
+  if (entry && typeof entry === "object" && !Array.isArray(entry)) {
+    const prompt = String(entry.prompt || entry.text || "").trim();
+    return {
+      title: String(entry.title || "").trim(),
+      prompt: isLikelyPromptText(prompt) ? prompt : "",
+      variation_axes: Array.isArray(entry.variation_axes) ? entry.variation_axes : [],
+    };
+  }
+  const prompt = String(entry || "").trim();
+  return {
+    title: "",
+    prompt: isLikelyPromptText(prompt) ? prompt : "",
+    variation_axes: [],
+  };
+}
+
+function buildLocalPromptFallback(result, index) {
+  const item = result.prompts[index] || {};
+  const axes = Array.isArray(item.variation_axes) ? item.variation_axes : [];
+  const axisText = axes
+    .map((axis) => `${formatAxisName(axis.axis)}: ${axis.value}`)
+    .join(", ");
+  const identity = result.locked_identity?.locked_identity || result.raw_tag || "asset";
+  const mode = result.asset_form_mode || "WHOLE_OBJECT";
+  const subject = result.semantic_analysis?.locked_identity || identity;
+  if (result.is_ip_asset) {
+    const policy = result.ip_policy || buildIpPolicy(result.semantic_analysis, result.raw_tag);
+    const entities = policy.canonical_entities || [];
+    const entity = entities[index % Math.max(entities.length, 1)] || { name: subject, visual_anchors: policy.identity_anchors || [] };
+    const anchors = (entity.visual_anchors?.length ? entity.visual_anchors : policy.identity_anchors || []).slice(0, 4).join(", ");
+    return `${IP_MARKER}. A single centered ${entity.name} from ${policy.locked_ip_identity || subject}, preserving canonical visual identity anchors: ${anchors}. Variation plan: ${axisText || "canonically valid pose, expression, age or view variation"}. Avoid generic animal drift, crowns or royal costumes not present in the source identity, unrelated materials, species swaps, and new franchise elements, ${BACKGROUND_CLAUSE}`;
+  }
+  const prefix = "";
+  return `${prefix}A single centered ${subject} ${mode.toLowerCase().replace(/_/g, " ")} reference with ${axisText || "clean balanced structure"}, preserving the locked identity, clear silhouette, explicit primary forms, and consistent material cues`;
 }
 
 async function loadDeerModels() {
@@ -2035,11 +2389,13 @@ async function loadDeerModels() {
   }
 }
 
-function compileAssetPrompts({ rawTag, requestedIntent, requestedStyle, diversityLevel, count, semanticOverride = null }) {
+function compileAssetPrompts({ rawTag, requestedIntent, requestedStyle, diversityLevel, count, semanticOverride = null, authorPrompts = true }) {
   const normalizedTag = normalizeTag(rawTag);
-  const route = detectRouteTag(rawTag, normalizedTag);
+  const route = detectRouteTag(rawTag, normalizedTag, semanticOverride);
   const semanticRoute = detectSemanticPromptRoute(rawTag, normalizedTag, semanticOverride);
   const semanticAnalysis = analyzeTagSemantics(normalizedTag, route, semanticOverride);
+  const ipPolicy = route.is_ip_asset ? buildIpPolicy(semanticAnalysis, rawTag) : null;
+  route.ip_policy = ipPolicy;
   const candidates = analyzeCandidateSenses(normalizedTag, route, semanticAnalysis);
   const locked = lockIdentity(normalizedTag, candidates, semanticAnalysis);
   const ontology = classifyOntology(locked, candidates[0]);
@@ -2053,6 +2409,33 @@ function compileAssetPrompts({ rawTag, requestedIntent, requestedStyle, diversit
   const prompts = [];
   const logs = [];
   let attempts = 0;
+
+  if (!authorPrompts) {
+    return {
+      raw_tag: rawTag,
+      requested_count: count,
+      route_tag: route.route_tag,
+      is_ip_asset: route.is_ip_asset,
+      ip_confidence: route.ip_confidence,
+      ip_policy: ipPolicy,
+      semantic_route: semanticRoute,
+      semantic_analysis: semanticAnalysis,
+      candidate_senses: candidates,
+      locked_identity: locked,
+      ontology,
+      identity_contract: contract,
+      asset_form_mode: assetFormMode,
+      use_intent: useIntent,
+      diversity_level: diversityLevel,
+      diversity_matrix: diversityMatrix,
+      prompts: Array.from({ length: count }, () => ({
+        prompt: "",
+        variation_axes: [],
+        validation: { status: "PASS", issues: [] },
+      })),
+      validation_log: logs,
+    };
+  }
 
   while (prompts.length < count && attempts < count * 10) {
     const variation = selectVariationPlan(assetFormMode, attempts, diversityMatrix, diversityLevel);
@@ -2090,9 +2473,11 @@ function compileAssetPrompts({ rawTag, requestedIntent, requestedStyle, diversit
 
   return {
     raw_tag: rawTag,
+    requested_count: count,
     route_tag: route.route_tag,
     is_ip_asset: route.is_ip_asset,
     ip_confidence: route.ip_confidence,
+    ip_policy: ipPolicy,
     semantic_route: semanticRoute,
     semantic_analysis: semanticAnalysis,
     candidate_senses: candidates,
@@ -2121,7 +2506,43 @@ function normalizeTag(rawTag) {
     .toLowerCase();
 }
 
-function detectRouteTag(rawTag, normalizedTag) {
+function detectRouteTag(rawTag, normalizedTag, semanticOverride = null) {
+  if (semanticOverride?.ip_gate === "LLM_REJECTED") {
+    const confidence = Number.isFinite(Number(semanticOverride.ip_confidence))
+      ? clamp(Number(semanticOverride.ip_confidence), 0, 0.98)
+      : 0.28;
+    return {
+      route_tag: "GENERIC_ASSET",
+      is_ip_asset: false,
+      ip_confidence: confidence,
+      route_reason:
+        semanticOverride.ip_reason ||
+        semanticOverride.reason ||
+        "Language model explicitly rejected the IP route; local IP fallback is disabled.",
+    };
+  }
+
+  const overrideIsIp =
+    semanticOverride && semanticOverride.ip_gate === "LLM_CONFIRMED" && typeof semanticOverride.is_ip_asset === "boolean"
+      ? semanticOverride.is_ip_asset
+      : null;
+  if (overrideIsIp !== null) {
+    const confidence = Number.isFinite(Number(semanticOverride.ip_confidence))
+      ? clamp(Number(semanticOverride.ip_confidence), 0, 0.98)
+      : overrideIsIp
+        ? 0.72
+        : 0.28;
+    return {
+      route_tag: overrideIsIp ? "IP_ASSET" : "GENERIC_ASSET",
+      is_ip_asset: overrideIsIp,
+      ip_confidence: confidence,
+      route_reason:
+        semanticOverride.ip_reason ||
+        semanticOverride.reason ||
+        "Language model decided the IP route during semantic analysis.",
+    };
+  }
+
   const hasLegalMark = /[©®™]|\bTM\b/i.test(rawTag);
   const words = rawTag.trim().split(/\s+/).filter(Boolean);
   const properCaseWords = words.filter((word) => /^[A-Z][A-Za-z0-9'+-]*$/.test(word)).length;
@@ -2471,6 +2892,9 @@ function createBatchDiversityMatrix(mode, count, diversityLevel, rawTag = "", se
   if (mode === "THEMATIC_ASSET_SET") {
     return createThematicDiversityMatrix(rawTag, count, diversityLevel);
   }
+  if (semanticAnalysis?.is_ip_asset === true || semanticAnalysis?.ip_gate === "LLM_CONFIRMED") {
+    return createIpDiversityMatrix(rawTag, count, diversityLevel, semanticAnalysis);
+  }
 
   return createSemanticCollectionMatrix(rawTag, mode, count, diversityLevel, semanticAnalysis);
 }
@@ -2724,6 +3148,10 @@ function buildPrompt({ route, locked, assetFormMode, contract, useIntent, variat
     return buildThematicPrompt({ route, locked, contract, useIntent, selected });
   }
 
+  if (route.is_ip_asset) {
+    return buildIpPrompt({ route, locked, contract, useIntent, selected });
+  }
+
   if (selected.collection_asset_identity) {
     return buildCollectionPrompt({ route, locked, contract, useIntent, selected });
   }
@@ -2741,6 +3169,49 @@ function buildPrompt({ route, locked, assetFormMode, contract, useIntent, variat
   const semanticClause = buildSemanticClause(contract);
 
   return `${marker}A standalone 3D asset of ${articleFor(identity)} ${identity}. ${semanticClause} Identity anchors: ${contract.required_recognizable_parts[0]}, ${contract.required_recognizable_parts[1] || "clear identity-safe structure"}, and ${contract.required_recognizable_parts[2] || "readable outer silhouette"}. Shape plan: ${silhouette}. Proportion plan: ${proportion}. Part layout: ${layout}. Construction: ${construction}. Surface and material: ${surface}, using ${material}. Presentation: ${orientation}, ${styleIntensity}. Use intent: ${useIntent.inferred_use_intent}. ${negativeClause}, ${BACKGROUND_CLAUSE}.`;
+}
+
+function createIpDiversityMatrix(rawTag, count, diversityLevel, semanticAnalysis = null) {
+  const policy = buildIpPolicy(semanticAnalysis, rawTag);
+  const entities = Array.isArray(policy.canonical_entities) && policy.canonical_entities.length
+    ? policy.canonical_entities
+    : [{ name: policy.locked_ip_identity, visual_anchors: policy.identity_anchors, allowed_variations: ["pose", "expression", "age_or_stage", "view_angle", "reference_style"], forbidden_drift: policy.forbidden_variation_axes }];
+  const variationAxes = axesForDiversityLevel(densityLevelSafe(diversityLevel), "CHARACTER_ENTITY");
+  const rows = count * Math.max(entities.length, 4);
+  return Array.from({ length: rows }, (_, rowIndex) => {
+    const entity = entities[rowIndex % entities.length];
+    const cycle = Math.floor(rowIndex / entities.length);
+    const allowed = Array.isArray(entity.allowed_variations) ? entity.allowed_variations : [];
+    const plan = {
+      ip_entity_name: entity.name,
+      ip_pose_axis: pickFromCycle(["standing pose", "alert pose", "roaring pose", "crouching pose", "walking pose"], rowIndex),
+      ip_expression_axis: pickFromCycle(["calm expression", "focused expression", "regal expression", "intense expression", "soft expression"], rowIndex + cycle),
+      ip_stage_axis: pickFromCycle(["cub stage", "young adult stage", "adult stage", "elder stage"], rowIndex + cycle * 2),
+      ip_outfit_axis: pickFromCycle(["canonical state", "screen-accurate state", "battle-ready state", "ceremonial state"], rowIndex + cycle * 3),
+      ip_view_axis: pickFromCycle(["front-facing", "three-quarter view", "side view", "slight low-angle view"], rowIndex + cycle),
+      ip_style_axis: pickFromCycle(["screen-accurate reference style", "clean character reference style", "slightly stylized animation reference", "production reference sheet style"], rowIndex + cycle * 2),
+      ip_allowed_variation_hint: allowed.length ? allowed[rowIndex % allowed.length] : "canonical variation",
+    };
+    const fallback = createSemanticCollectionMatrix(rawTag, "CHARACTER_ENTITY", 1, diversityLevel, semanticAnalysis)[0] || {};
+    return {
+      ...fallback,
+      ...plan,
+      macro_silhouette_axis: entity.visual_anchors?.[0] || fallback.macro_silhouette_axis,
+      proportion_axis: entity.visual_anchors?.[1] || fallback.proportion_axis,
+      part_layout_axis: `${entity.visual_anchors?.[2] || fallback.part_layout_axis || "recognizable identity parts"} kept visible`,
+      construction_axis: `${entity.allowed_variations?.[0] || "identity-preserving construction"}`,
+      surface_identity_axis: entity.visual_anchors?.[0] || fallback.surface_identity_axis,
+      material_axis: "identity-preserving canonical surface treatment",
+    };
+  });
+}
+
+function densityLevelSafe(level) {
+  return level === "balanced" || level === "maximum" ? level : "expanded";
+}
+
+function pickFromCycle(values, index) {
+  return values[index % values.length];
 }
 
 function buildComparisonPrompt({ locked, useIntent, selected }) {
@@ -2790,6 +3261,36 @@ function buildThematicPrompt({ route, locked, contract, useIntent, selected }) {
   const styleIntensity = selected.style_intensity_axis || useIntent.style_profile;
 
   return `${marker}A standalone 3D asset from the ${theme} theme: ${assetIdentity}. Derived asset family: ${family}. ${semanticClause} Identity anchors: a concrete single asset identity, theme-consistent animation design language, and a readable 3D silhouette. Shape plan: ${silhouette}. Proportion plan: ${proportion}. Part layout: ${layout}. Construction: ${construction}. Surface and material: ${surface}, using ${material}. Presentation: ${orientation}, ${styleIntensity}. Use intent: ${useIntent.inferred_use_intent}. ${negativeClause}, ${BACKGROUND_CLAUSE}.`;
+}
+
+function buildIpPrompt({ route, locked, contract, useIntent, selected }) {
+  const policy = route.ip_policy || {};
+  const entities = Array.isArray(policy.canonical_entities) ? policy.canonical_entities : [];
+  const chosen = selected.ip_entity_name || entities[0]?.name || locked.locked_identity;
+  const entity = entities.find((item) => item.name === chosen) || entities[0] || {
+    name: chosen,
+    visual_anchors: policy.identity_anchors || contract.required_recognizable_parts.slice(0, 4),
+    allowed_variations: ["pose variation", "expression variation", "age or stage variation", "view angle variation"],
+    forbidden_drift: contract.forbidden_drift_boundaries || [],
+  };
+  const anchors = Array.isArray(entity.visual_anchors) && entity.visual_anchors.length
+    ? entity.visual_anchors
+    : policy.identity_anchors || contract.required_recognizable_parts.slice(0, 4);
+  const variation = [
+    selected.ip_pose_axis,
+    selected.ip_expression_axis,
+    selected.ip_stage_axis,
+    selected.ip_outfit_axis,
+    selected.ip_view_axis,
+    selected.ip_style_axis,
+  ].filter(Boolean).join(", ");
+  const variationText = variation || "canonically valid identity-preserving variation";
+  const marker = `${IP_MARKER}. `;
+  const anchorText = anchors.slice(0, 4).join(", ");
+  const driftText = Array.isArray(entity.forbidden_drift) && entity.forbidden_drift.length
+    ? `Forbidden drift: ${entity.forbidden_drift.join(", ")}.`
+    : `Forbidden drift: ${policy.forbidden_variation_axes?.join(", ") || "identity-breaking material, species, genre, or costume changes"}.`;
+  return `${marker}A single centered ${entity.name} from the ${policy.ip_family || locked.locked_identity} IP family, preserving the canonical visual identity and recognisable character silhouette. Identity anchors: ${anchorText}. Variation plan: ${variationText}. Allowed variation must stay logically consistent with the original IP and only vary within canonical entity selection, pose, expression, age or stage, outfit or state, view angle, and reference style. ${driftText} Use intent: ${useIntent.inferred_use_intent}. Keep the same character identity, avoid generic animal drift, avoid unrelated material replacement, ${BACKGROUND_CLAUSE}.`;
 }
 
 function buildNegativeClause(mode, contract) {
@@ -2886,7 +3387,9 @@ function renderResult(result) {
   lockedIdentityEl.textContent = `${result.locked_identity.locked_identity} · ${result.locked_identity.ambiguity_state}`;
   assetModeEl.textContent = `${result.asset_form_mode}${result.semantic_route?.prompt_route ? ` · ${result.semantic_route.prompt_route}` : ""}${result.prompt_source ? ` · ${result.prompt_source}` : ""}`;
   diversitySummaryEl.textContent = `${diversityLabelCn(result.diversity_level)} · 规划 ${result.diversity_matrix.length} 条`;
-  validationSummaryEl.textContent = `${result.prompts.length} 通过 / ${result.validation_log.filter((item) => item.status === "DRIFT_ERROR").length} 重生成`;
+  validationSummaryEl.textContent = result.prompt_source === "lumina"
+    ? `${result.prompts.filter((item) => item.prompt && !item.error).length} 已生成 / ${result.prompts.filter((item) => item.error).length} 缺失`
+    : `${result.prompts.length} 通过 / ${result.validation_log.filter((item) => item.status === "DRIFT_ERROR").length} 重生成`;
   batchSummary.textContent = `已为 ${result.locked_identity.locked_identity} 生成 ${result.prompts.length} 条提示词。提示词模型：${result.prompt_model || "local-semantic-compiler"}。`;
   renderPrompts(result);
   renderLog(result.validation_log);
@@ -3051,6 +3554,9 @@ function renderPrompts(result) {
 }
 
 function getPromptCardTitle(result, item, index) {
+  if (item.title) {
+    return `${item.title} · 提示词 ${index + 1}`;
+  }
   const selected = Object.fromEntries(item.variation_axes.map((axis) => [axis.axis, axis.value]));
   if (selected.collection_asset_identity) {
     return `${toTitleCase(selected.collection_asset_identity)} · 提示词 ${index + 1}`;
@@ -3101,13 +3607,13 @@ async function testPromptImage(prompt, index, button) {
       <img src="${escapeHtml(data.imageUrl)}" alt="提示词 ${index + 1} 的测试图" />
       <div class="preview-caption">
         <span class="tag ok">图片就绪</span>
-        <span class="tag">${escapeHtml(data.source || "deerapi")}</span>
+        <span class="tag">${escapeHtml(data.source || "cometapi")}</span>
       </div>
     `;
   } catch (error) {
     const message =
       error.name === "AbortError"
-        ? "生图超时，DeerAPI 未在本地超时前返回。"
+        ? "生图超时，CometAPI 未在本地超时前返回。"
         : error.message || "生图失败。";
     preview.className = "image-preview has-error";
     preview.innerHTML = `<div class="preview-message">${escapeHtml(message)}</div>`;
@@ -3331,6 +3837,14 @@ function detailDensityForMode(mode, intent) {
 
 function toTitleCase(value) {
   return value.replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
+function normalizeLockedIdentityText(value) {
+  if (typeof value !== "string") return "";
+  const text = value.trim();
+  if (!text || /^(true|false|yes|no|null|undefined)$/i.test(text)) return "";
+  if (/^(ip|character|asset|object|creature|franchise|entity)$/i.test(text)) return "";
+  return text;
 }
 
 function articleFor(value) {
